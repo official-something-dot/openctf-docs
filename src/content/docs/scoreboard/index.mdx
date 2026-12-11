@@ -11,7 +11,7 @@ import Shot from "../../../components/Shot.astro";
 
 The scoreboard shows where every team and player stands. It updates by itself as solves come in, so you do not need to reload it. Open it with **Scoreboard** in the navbar.
 
-<Shot name="scoreboard" alt="Scoreboard" />
+<Shot name="scoreboard/overview" alt="Scoreboard" />
 
 ## The page
 
@@ -28,7 +28,7 @@ The chart draws one stepped line for each of the ten teams with the most points.
 <Tabs>
     <TabItem label="Hover the chart">
         <Shot
-            name="scoreboard-chart-tooltip"
+            name="scoreboard/chart-tooltip"
             alt="Score chart with tooltip"
             region={[24, 100, 1504, 630]}
             caption="A guide line follows the mouse, and the box lists every team's score at that moment"
@@ -36,7 +36,7 @@ The chart draws one stepped line for each of the ten teams with the most points.
     </TabItem>
     <TabItem label="Hover a team name">
         <Shot
-            name="scoreboard-chart-legend"
+            name="scoreboard/chart-legend"
             alt="Score chart with a team highlighted"
             region={[24, 100, 1504, 630]}
             caption="Hover a team name in the legend to pick its line out from the rest"

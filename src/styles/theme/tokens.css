@@ -40,7 +40,8 @@
     --sl-sidebar-width: 16rem;
     --sl-sidebar-pad-x: 1rem;
     --sl-content-width: 54rem;
-    --sl-content-pad-x: 2rem;
+    --sl-content-pad-x: 1rem;
+    --sl-menu-button-size: 2.5rem;
     --sl-line-height: 1.7;
     --sl-text-body: 0.9375rem;
     --sl-text-h1: 2rem;

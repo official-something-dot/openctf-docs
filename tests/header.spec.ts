@@ -63,16 +63,21 @@ test("nothing in the interface is forced into capital letters", async ({
     expect(forced).toEqual([]);
 });
 
-test("the on this page list is a card like the rest of the interface", async ({
+test("the on this page list is a rail with an accent marker", async ({
     page,
 }, testInfo) => {
     test.skip(
         testInfo.project.name !== "wide",
         "the side list only shows on wide windows",
     );
-    await page.goto("api/teams/", { waitUntil: "networkidle" });
-    const card = page.locator(".right-sidebar-panel .sl-container");
-    await expect(card).toHaveCSS("border-radius", "8px");
-    await expect(card).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    await expect(card.locator("h2")).toHaveText("On this page");
+    await page.goto("api/authentication/", { waitUntil: "networkidle" });
+    const panel = page.locator(".right-sidebar-panel");
+    await expect(panel.locator("h2")).toHaveText("On this page");
+    await expect(
+        panel.locator("svg.toc-rail path.toc-rail-base"),
+    ).toHaveAttribute("d", /C/);
+    await expect(panel.locator("svg.toc-rail path.toc-rail-active")).toHaveCSS(
+        "stroke-width",
+        "2px",
+    );
 });

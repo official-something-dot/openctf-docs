@@ -56,11 +56,14 @@ export default defineConfig({
                 "./src/styles/theme/blocks.css",
                 "./src/styles/theme/components.css",
                 "./src/styles/theme/code.css",
+                "./src/styles/theme/mobile.css",
             ],
             plugins: [starlightImageZoom({ showCaptions: false })],
             components: {
                 Sidebar: "./src/components/Sidebar.astro",
                 SiteTitle: "./src/components/SiteTitle.astro",
+                Search: "./src/components/SearchBox.astro",
+                TableOfContents: "./src/components/TableOfContents.astro",
             },
             expressiveCode,
             social: [

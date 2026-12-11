@@ -1,0 +1,119 @@
+.sl-menu-button {
+    padding: 0.625rem;
+    border-radius: var(--radius-md);
+    background-color: var(--wash-6);
+    color: var(--soft);
+    box-shadow: none;
+    transition: var(--fade);
+}
+
+.sl-menu-button:hover {
+    background-color: var(--wash-10);
+    color: var(--text-color);
+}
+
+.sl-menu-button:has(~ :popover-open) {
+    background-color: var(--accent-20);
+    color: var(--accent-color);
+}
+
+mobile-starlight-toc nav {
+    border-top: none;
+    background-color: var(--background-color);
+}
+
+mobile-starlight-toc summary {
+    border-bottom: none;
+}
+
+mobile-starlight-toc .dropdown {
+    margin: 0.25rem 1rem 0;
+    border: none;
+    border-radius: var(--radius-lg);
+    background-color: var(--elevated-color);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.4);
+}
+
+mobile-starlight-toc .dropdown :is(ul, li, a) {
+    border: none;
+}
+
+mobile-starlight-toc .dropdown a {
+    position: relative;
+    padding-block: 0.625rem;
+    color: var(--dim);
+}
+
+mobile-starlight-toc .dropdown a[aria-current="true"] {
+    background-color: transparent;
+    color: var(--text-color);
+}
+
+mobile-starlight-toc .dropdown a[aria-current="true"]::after {
+    display: none;
+}
+
+mobile-starlight-toc .dropdown a[aria-current="true"]::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.5rem;
+    inset-inline-start: 0.5rem;
+    width: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--accent-color);
+}
+
+mobile-starlight-toc .toggle {
+    border: none;
+    border-radius: var(--radius-md);
+    background-color: var(--wash-6);
+}
+
+@media (min-width: 50rem) {
+    :root {
+        --sl-content-pad-x: 2rem;
+    }
+}
+
+@media (max-width: 49.9375rem) {
+    site-search button[data-open-modal] {
+        justify-content: center;
+        width: var(--sl-menu-button-size);
+        height: var(--sl-menu-button-size);
+        padding: 0;
+    }
+
+    .content-panel {
+        padding-block: 1.25rem;
+    }
+
+    .content-panel:has(#_top) {
+        padding-bottom: 0.25rem;
+    }
+
+    .sl-markdown-content :is(th, td) {
+        min-width: 6rem;
+        padding-inline: 0.75rem;
+    }
+
+    .sl-markdown-content td:last-child {
+        min-width: 13rem;
+    }
+
+    .main-pane {
+        padding-bottom: max(0px, calc(100vh - 32rem));
+    }
+
+    .sl-markdown-content table {
+        display: block;
+        width: max-content;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+}
+
+@media (hover: none) {
+    .expressive-code .frame:not(.has-title) pre {
+        padding-top: 2rem;
+    }
+}

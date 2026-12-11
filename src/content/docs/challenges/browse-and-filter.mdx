@@ -11,7 +11,7 @@ import ShotRow from "../../../components/ShotRow.astro";
 This page lists every challenge players can see. Use it to find something to solve and to submit flags. Players can read challenges while the event is running and after it has ended, but not before it starts. See [the event and its phases](../../getting-started/concepts/#the-event-and-its-phases).
 
 <Shot
-    name="challenges"
+    name="challenges/list"
     alt="Challenge list"
     region={[240, 84, 1300, 471]}
     caption="The stat cards, the toolbar and the first rows"
@@ -35,7 +35,7 @@ Below the stat cards are the filter button, the search box and the flag field, t
 Type in the search box and the list narrows as you type. Typing does not reload the page or take focus away from the box.
 
 <Shot
-    name="challenges-search-in-action"
+    name="challenges/search-in-action"
     alt="Searching challenges"
     region={[240, 262, 1300, 520]}
     caption="Challenges you have solved collect under Solved"
@@ -47,13 +47,13 @@ Open the **filter button** next to the search box.
 
 <ShotRow>
     <Shot
-        name="challenges-filtering"
+        name="challenges/filtering"
         alt="Filter menu"
         region={[240, 262, 480, 780]}
         caption="Every filter at rest"
     />
     <Shot
-        name="challenges-filtering-in-action"
+        name="challenges/filtering-in-action"
         alt="Filters applied"
         region={[240, 262, 480, 780]}
         caption="Unsolved and Easy: 9 of 20"
@@ -78,7 +78,7 @@ The filters live in the address bar, so a filtered view is a link you can share.
 If the server is slow, a skeleton of the real layout appears after a short delay, so the cards do not jump when the data arrives.
 
 <Shot
-    name="loading-skeleton"
+    name="challenges/loading-skeleton"
     alt="Loading skeleton"
     region={[0, 70, 1552, 560]}
 />

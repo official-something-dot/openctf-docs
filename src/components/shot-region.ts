@@ -2,7 +2,7 @@ export type Region = [number, number, number, number];
 
 const BASE_WIDTH = 1552;
 const shots = import.meta.glob<{ default: ImageMetadata }>(
-    "/src/assets/screenshots/*.png",
+    "/src/assets/screenshots/**/*.png",
     { eager: true },
 );
 

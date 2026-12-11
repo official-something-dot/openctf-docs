@@ -34,7 +34,7 @@ Run a single spec with `docker compose --profile test run --rm test sh -c 'npm c
 
 ## Format
 
-Prettier settings are in `.prettierrc`: four-space indents and 80 columns, the same as the editor setup. Format everything with:
+Prettier settings are in `.prettierrc`. Format everything with:
 
 ```sh
 docker run --rm -v "$PWD":/work -w /work node:24-alpine npx --yes prettier@3.10.1 --write .

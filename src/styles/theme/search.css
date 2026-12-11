@@ -1,34 +1,136 @@
 #starlight__search {
     --pagefind-ui-background: var(--background-color);
+    --pagefind-ui-border: transparent;
     --pagefind-ui-border-width: 0px;
     --pagefind-ui-border-radius: var(--radius-md);
     --pagefind-ui-tag: var(--wash-10);
+    --pagefind-ui-primary: var(--dim);
+    --sl-search-result-spacing: 0.5rem;
+    --sl-search-result-pad-inline-start: 2.75rem;
+    --sl-search-result-pad-inline-end: 1rem;
+    --sl-search-result-pad-block: 0.625rem;
+    --sl-search-result-nested-pad-block: 0.5rem;
+    --sl-search-corners: var(--radius-md);
+    --sl-search-page-icon-size: 1.25rem;
 }
 
 #starlight__search .pagefind-ui__search-input {
-    background-color: var(--background-color);
-    border-radius: var(--radius-md);
+    height: 2.75rem;
+    border-radius: 0.5rem;
+    background-color: var(--wash-6);
+    font-size: 0.9375rem;
+    color: var(--text-color);
+    transition: var(--fade);
+}
+
+#starlight__search .pagefind-ui__search-input::placeholder {
+    color: var(--dim);
+}
+
+#starlight__search .pagefind-ui__search-input:hover {
+    background-color: var(--wash-10);
 }
 
 #starlight__search input:focus {
-    outline: 1px solid var(--accent-60);
+    --pagefind-ui-border: transparent;
+    outline: none;
+    background-color: var(--wash-10);
+}
+
+#starlight__search .pagefind-ui__form::before {
+    --pagefind-ui-text: var(--dim);
+    top: 0.90625rem;
+}
+
+#starlight__search .pagefind-ui__search-clear {
+    top: 0;
+    height: 2.75rem;
+}
+
+#starlight__search .pagefind-ui__search-clear::before {
+    background-color: var(--dim);
+}
+
+#starlight__search .pagefind-ui__search-clear:hover::before {
+    background-color: var(--text-color);
+}
+
+#starlight__search .pagefind-ui__message {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--dim);
 }
 
 #starlight__search
     .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)),
 #starlight__search .pagefind-ui__result-nested,
 #starlight__search .pagefind-ui__result-tags {
-    background-color: var(--background-color);
+    background-color: transparent;
+    border-radius: var(--radius-md);
 }
 
 #starlight__search
     .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)):hover,
+#starlight__search .pagefind-ui__result-nested:hover {
+    outline: none;
+    background-color: var(--wash-6);
+}
+
 #starlight__search
     .pagefind-ui__result-title:not(
         :where(.pagefind-ui__result-nested *)
     ):focus-within,
-#starlight__search .pagefind-ui__result-nested:hover,
 #starlight__search .pagefind-ui__result-nested:focus-within {
     outline: none;
     background-color: var(--accent-20);
+}
+
+#starlight__search .pagefind-ui__result-nested::before {
+    display: none;
+}
+
+#starlight__search .pagefind-ui__result-inner {
+    gap: 0.125rem;
+}
+
+#starlight__search .pagefind-ui__result-link:focus-visible {
+    outline: none;
+}
+
+#starlight__search .pagefind-ui__result-link {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+#starlight__search .pagefind-ui__result-nested .pagefind-ui__result-link {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+#starlight__search .pagefind-ui__result-excerpt {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--dim);
+}
+
+site-search button[data-close-modal] {
+    height: 2.75rem;
+    color: var(--soft);
+}
+
+@media (min-width: 50rem) {
+    site-search dialog {
+        min-height: 0;
+        border-radius: 1.25rem;
+    }
+
+    site-search .dialog-frame {
+        padding: 0.75rem;
+    }
+}
+
+@media (max-width: 49.9375rem) {
+    site-search dialog {
+        border-radius: 0;
+    }
 }

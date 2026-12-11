@@ -94,6 +94,6 @@ site-search button > kbd > kbd {
 site-search dialog {
     border: none;
     border-radius: 0.75rem;
-    background-color: var(--elevated-color);
+    background-color: var(--background-color);
     box-shadow: 0 1rem 3rem oklch(0 0 0 / 0.5);
 }
