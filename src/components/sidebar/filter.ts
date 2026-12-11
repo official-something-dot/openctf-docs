@@ -1,40 +1,60 @@
 class SidebarFilter extends HTMLElement {
     connectedCallback() {
-        const input = this.querySelector("input") as HTMLInputElement;
-        const empty = this.querySelector(".empty") as HTMLElement;
+        const input = this.querySelector("input");
+        const empty = this.querySelector<HTMLElement>(".empty");
+        if (!input || !empty) return;
         const groups = [
-            ...this.querySelectorAll<HTMLDetailsElement>("details.group"),
+            ...this.querySelectorAll<HTMLDetailsElement>(
+                ".groups > details.group",
+            ),
         ];
+
+        const visit = (
+            group: HTMLDetailsElement,
+            query: string,
+            forced: boolean,
+        ): number => {
+            const labelMatches = (
+                group.querySelector(":scope > summary .label")?.textContent ??
+                ""
+            )
+                .toLowerCase()
+                .includes(query);
+            const all = !query || forced || labelMatches;
+            let visible = 0;
+            group.querySelectorAll(":scope > ul > li").forEach((item) => {
+                const nested = item.querySelector<HTMLDetailsElement>(
+                    ":scope > details.group",
+                );
+                const count = nested
+                    ? visit(nested, query, all)
+                    : Number(
+                          all ||
+                              (item.textContent ?? "")
+                                  .toLowerCase()
+                                  .includes(query),
+                      );
+                item.toggleAttribute("data-hidden", count === 0);
+                visible += count;
+            });
+            group.toggleAttribute("data-hidden", visible === 0);
+            if (query && visible > 0 && !group.open) {
+                group.open = true;
+                group.dataset.openedByFilter = "";
+            }
+            if (!query && group.dataset.openedByFilter !== undefined) {
+                group.open = false;
+                delete group.dataset.openedByFilter;
+            }
+            return visible;
+        };
 
         const filter = () => {
             const query = input.value.trim().toLowerCase();
-            let shown = 0;
-            for (const group of groups) {
-                const labelMatches = (
-                    group.querySelector(".label")?.textContent ?? ""
-                )
-                    .toLowerCase()
-                    .includes(query);
-                let visible = 0;
-                group.querySelectorAll("li").forEach((item) => {
-                    const matches =
-                        !query ||
-                        labelMatches ||
-                        (item.textContent ?? "").toLowerCase().includes(query);
-                    item.toggleAttribute("data-hidden", !matches);
-                    if (matches) visible++;
-                });
-                group.toggleAttribute("data-hidden", visible === 0);
-                if (query && visible > 0 && !group.open) {
-                    group.open = true;
-                    group.dataset.openedByFilter = "";
-                }
-                if (!query && group.dataset.openedByFilter !== undefined) {
-                    group.open = false;
-                    delete group.dataset.openedByFilter;
-                }
-                shown += visible;
-            }
+            const shown = groups.reduce(
+                (total, group) => total + visit(group, query, false),
+                0,
+            );
             empty.hidden = shown > 0;
         };
 

@@ -22,7 +22,11 @@ const sections: [string, string][] = [
 export default defineConfig({
     site: "https://openctf.no",
     devToolbar: { enabled: false },
-    redirects: { "/": "/getting-started/" },
+    redirects: {
+        "/": "/getting-started/",
+        "/getting-started/first-event/": "/administration/run-an-event/",
+        "/contributing/database/": "/contributing/backend/database/",
+    },
     vite: {
         server: {
             watch: {
@@ -35,6 +39,7 @@ export default defineConfig({
     integrations: [
         starlight({
             title: "OpenCTF Docs",
+            lastUpdated: true,
             description:
                 "Host and run Capture the Flag competitions with OpenCTF.",
             head: [
@@ -63,6 +68,9 @@ export default defineConfig({
                 Sidebar: "./src/components/Sidebar.astro",
                 SiteTitle: "./src/components/SiteTitle.astro",
                 Search: "./src/components/SearchBox.astro",
+                PageTitle: "./src/components/PageTitle.astro",
+                Footer: "./src/components/Footer.astro",
+                LastUpdated: "./src/components/NoLastUpdated.astro",
                 TableOfContents: "./src/components/TableOfContents.astro",
             },
             expressiveCode,
@@ -75,7 +83,33 @@ export default defineConfig({
             ],
             sidebar: sections.map(([label, directory]) => ({
                 label,
-                items: [{ autogenerate: { directory } }],
+                items:
+                    directory === "contributing"
+                        ? [
+                              { slug: "contributing" },
+                              {
+                                  label: "Frontend",
+                                  items: [
+                                      {
+                                          autogenerate: {
+                                              directory:
+                                                  "contributing/frontend",
+                                          },
+                                      },
+                                  ],
+                              },
+                              {
+                                  label: "Backend",
+                                  items: [
+                                      {
+                                          autogenerate: {
+                                              directory: "contributing/backend",
+                                          },
+                                      },
+                                  ],
+                              },
+                          ]
+                        : [{ autogenerate: { directory } }],
             })),
         }),
     ],

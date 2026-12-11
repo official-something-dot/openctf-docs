@@ -40,8 +40,8 @@ OpenCTF runs as three containers: a SvelteKit **frontend**, a Go **backend** and
 <Shot
     name="accounts/login"
     alt="Sign-in page"
-    region={[496, 364, 560, 550]}
     caption="The sign-in page"
+    bare
 />
 
 ## Environment values
@@ -80,12 +80,14 @@ for f in challenges users teams solves; do
 done
 ```
 
-| File             | Adds                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------ |
-| `challenges.sql` | 20 visible challenges across every category                                          |
-| `users.sql`      | `dev_admin`, `dev_maintainer` and 13 players such as `alice_ctf`, one of them banned |
-| `teams.sql`      | Teams in different states: one full, one banned, one hidden                          |
-| `solves.sql`     | Solves spread over a few days, with scores recalculated                              |
+| File             | Adds                                                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `challenges.sql` | 20 visible challenges across every category                                                                           |
+| `users.sql`      | `dev_admin`, `dev_maintainer` and 13 players such as `alice_ctf`, one of them banned                                  |
+| `teams.sql`      | Five teams: Alpha Squad (full), Beta Team, Gamma, Banned Bandits (banned) and Shadow Ops (hidden), with their members |
+| `solves.sql`     | 15 solves spread over the last day or so, with every player's score and every challenge's solve count recalculated    |
+
+`dev_admin`, `dev_maintainer`, `kate_ctf` and `leo_ctf` start without a team, and `mallory_ctf` is banned. That makes them handy for trying things out: sign in as `kate_ctf` and join Beta Team with the invite code `dev-beta`, or create a team of your own. The other codes are `dev-alpha`, `dev-gamma`, `dev-bandits` and `dev-shadow`.
 
 Each file runs in one transaction and skips what already exists, so running them again is safe.
 
@@ -98,7 +100,7 @@ Each file runs in one transaction and skips what already exists, so running them
 ## Next
 
 <LinkCard
-    title="Run your first event"
+    title="Run an event"
     description="Set the name, dates, rules and theme, then let players in."
-    href="../first-event/"
+    href="../../administration/run-an-event/"
 />

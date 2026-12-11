@@ -76,6 +76,12 @@ mobile-starlight-toc .toggle {
 }
 
 @media (max-width: 49.9375rem) {
+    .sl-menu-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
     site-search button[data-open-modal] {
         justify-content: center;
         width: var(--sl-menu-button-size);
@@ -87,10 +93,6 @@ mobile-starlight-toc .toggle {
         padding-block: 1.25rem;
     }
 
-    .content-panel:has(#_top) {
-        padding-bottom: 0.25rem;
-    }
-
     .sl-markdown-content :is(th, td) {
         min-width: 6rem;
         padding-inline: 0.75rem;
@@ -98,10 +100,6 @@ mobile-starlight-toc .toggle {
 
     .sl-markdown-content td:last-child {
         min-width: 13rem;
-    }
-
-    .main-pane {
-        padding-bottom: max(0px, calc(100vh - 32rem));
     }
 
     .sl-markdown-content table {
@@ -116,4 +114,18 @@ mobile-starlight-toc .toggle {
     .expressive-code .frame:not(.has-title) pre {
         padding-top: 2rem;
     }
+}
+
+.mobile-preferences {
+    border-top-color: var(--wash-10);
+    padding: 0.5rem 0.75rem;
+}
+
+.mobile-preferences .social-icons a {
+    color: var(--dim);
+    transition: var(--fade);
+}
+
+.mobile-preferences .social-icons a:hover {
+    color: var(--text-color);
 }

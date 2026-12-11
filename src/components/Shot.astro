@@ -1,45 +1,32 @@
 ---
-import { Image, getImage } from 'astro:assets';
-import { Zoom } from 'starlight-image-zoom/components';
-import { shotLayout, type Region } from './shot-region';
+import { Image } from "astro:assets";
+import { Zoom } from "starlight-image-zoom/components";
+
+const images = import.meta.glob<{ default: ImageMetadata }>(
+	"/src/assets/screenshots/**/*.png",
+	{ eager: true },
+);
 
 interface Props {
 	name: string;
 	alt: string;
-	region?: Region;
 	caption?: string;
-	full?: boolean;
-	radius?: number;
+	bare?: boolean;
 }
 
-const { name, alt, region, caption, full, radius } = Astro.props;
-const { shot, width, frameStyle: layoutStyle } = shotLayout(name, region);
-const frameStyle = radius ? `${layoutStyle};--frame-radius:${(radius / width) * 100}cqw` : layoutStyle;
-const imageProps = region
-	? { width: shot.width }
-	: { widths: [800, 1200, shot.width], sizes: '(min-width: 60rem) 54rem, 100vw' };
-const snippet = region && !full;
-const baseHeight = shot.height / (shot.width / 1552);
-const source = snippet
-	? import.meta.env.DEV
-		? shot.src
-		: (await getImage({ src: shot, quality: 'high', width: shot.width })).src
-	: '';
+const { name, alt, caption, bare } = Astro.props;
+const shot = images[`/src/assets/screenshots/${name}.png`]?.default;
+if (!shot) throw new Error(`Unknown screenshot "${name}"`);
 ---
 
-<figure class="shot not-content" style={`--cap:${width}px`}>
-	<div class:list={['frame', { cropped: region }]} style={frameStyle}>
+<figure class="shot not-content" style={`--cap:${shot.width / 2}px`}>
+	<div class:list={["frame", { bare }]}>
 		<Zoom label={alt}>
 			{
-				snippet ? (
-					<svg class="snippet" role="img" viewBox={region!.join(' ')}>
-						<title>{alt}</title>
-						<image href={source} width="1552" height={baseHeight} />
-					</svg>
-				) : import.meta.env.DEV ? (
+				import.meta.env.DEV ? (
 					<img src={shot.src} alt={alt} width={shot.width} height={shot.height} loading="lazy" decoding="async" />
 				) : (
-					<Image src={shot} alt={alt} quality="high" {...imageProps} />
+					<Image src={shot} alt={alt} quality="high" />
 				)
 			}
 		</Zoom>
@@ -51,44 +38,26 @@ const source = snippet
 	.shot {
 		margin: 1.5rem auto;
 		max-width: var(--cap);
-		container-type: inline-size;
 	}
-	.frame {
-		position: relative;
+	.frame:not(.bare) {
 		overflow: hidden;
-		border-radius: var(--frame-radius, 0.5rem);
-		background: var(--sl-color-gray-6);
+		border-radius: 0.5rem;
 		box-shadow:
 			0 0.5rem 2rem oklch(0 0 0 / 0.35),
 			0 0 0 1px var(--wash-10);
 	}
 	.frame :global(starlight-image-zoom-zoomable) {
-		position: absolute;
-		inset: 0;
 		display: block;
-		width: auto;
 	}
-	.shot .frame :global(img) {
-		color: transparent;
+	.frame :global(img) {
 		display: block;
 		width: 100%;
-		height: 100%;
+		height: auto;
 		max-width: none;
 		margin: 0;
 		border-radius: 0;
 		box-shadow: none;
-	}
-	.frame :global(.snippet) {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-	.shot .cropped :global(img) {
-		position: absolute;
-		width: var(--w);
-		height: auto;
-		left: var(--x);
-		top: var(--y);
+		color: transparent;
 	}
 	figcaption {
 		margin-top: 0.5rem;

@@ -11,12 +11,12 @@ OpenCTF checks every request against a policy, a list of rules kept in the JSON 
 
 ## Roles
 
-| Role                    | Can                                                                                                                                                                     |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Visitor (not signed in) | Read public team and user information, and register                                                                                                                     |
-| `user`                  | Sign in, read challenges and solves, submit flags, create or join a team and manage their own account                                                                   |
-| `maintainer`            | Everything a user can, plus read every challenge and its secrets at any time. The policy also grants challenge creating and editing, but those routes are not built yet |
-| `admin`                 | Everything a maintainer can, plus moderate teams and change the event settings. Only admins can open the admin pages                                                    |
+| Role                    | Can                                                                                                                                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Visitor (not signed in) | Read public team and user information, and register                                                                                                                                                                |
+| `user`                  | Sign in, read challenges and solves, submit flags, create or join a team and manage their own account                                                                                                              |
+| `maintainer`            | Everything a user can, plus read every challenge at any time, and the secrets of the challenges they created themselves. The policy also grants challenge creating and editing, but those routes are not built yet |
+| `admin`                 | Everything a maintainer can, plus moderate teams and change the event settings. Only admins can open the admin pages                                                                                               |
 
 Roles do not inherit in the policy file, so each statement lists every role it applies to.
 
@@ -43,7 +43,7 @@ The event's start and end time act as conditions in the policy. Players cannot r
 
 ## Change a rule
 
-Edit the JSON, point `POLICY_FILE` at it if it lives elsewhere, and restart the backend. [Contributing](../../contributing/backend/) shows how to edit the policy and test it.
+Edit the JSON, point `POLICY_FILE` at it if it lives elsewhere, and restart the backend. The [Policy reference](../../contributing/backend/policies/) explains the file format, every attribute and the default rules, and [Contributing](../../contributing/backend/) shows how to test a change.
 
 <Aside>
     The backend refuses to start if the policy file has an unknown field,

@@ -8,12 +8,11 @@ sidebar:
 import Shot from "../../../components/Shot.astro";
 import ShotRow from "../../../components/ShotRow.astro";
 
-This page lists every challenge players can see. Use it to find something to solve and to submit flags. Players can read challenges while the event is running and after it has ended, but not before it starts. See [the event and its phases](../../getting-started/concepts/#the-event-and-its-phases).
+Every challenge you are allowed to see is on this one page. Use it to pick what to solve next and to submit flags. Players can read challenges while the event is running and after it has ended, but not before it starts. See [the event and its phases](../../getting-started/concepts/#the-event-and-its-phases).
 
 <Shot
     name="challenges/list"
     alt="Challenge list"
-    region={[240, 84, 1300, 471]}
     caption="The stat cards, the toolbar and the first rows"
 />
 
@@ -34,10 +33,31 @@ Below the stat cards are the filter button, the search box and the flag field, t
 
 Type in the search box and the list narrows as you type. Typing does not reload the page or take focus away from the box.
 
+The search is forgiving. It looks for your letters in order, so `sqli` finds **SQL Injection** even though the letters are not side by side. Matches in the title are highlighted.
+
+The box also understands short phrases and turns them into filters, so you rarely need to open the filter menu. You can mix them in one search:
+
+| Type                               | You get                                  |
+| ---------------------------------- | ---------------------------------------- |
+| `unsolved`, `todo`                 | Challenges your team has not solved      |
+| `solved`                           | Challenges your team has solved          |
+| `easy`, `medium`, `hard`, `insane` | That difficulty. Several can be combined |
+| A category name, such as `crypto`  | That category                            |
+| `by alice`                         | Challenges written by that author        |
+| `100-300`, `under 200`, `over 400` | A points range. `<` and `>` work too     |
+| `has files`                        | Challenges with attachments              |
+| `remote`, `netcat`                 | Challenges that need a connection        |
+| `nobody solved`, `first blood`     | Challenges no team has solved yet        |
+
+`unsolved hard crypto under 300` therefore means the hard crypto challenges you have not solved that are worth under 300 points. Whatever is left over after the phrases are taken out is matched against titles as usual. The [command palette](../../interface/command-palette/) reads the same phrases.
+
+## Sort the list
+
+Click a column heading to sort by it, and click it again to reverse the order. The arrow in the heading shows which column is sorted and which way. The sort is part of the link, so a sorted view can be shared like a filtered one.
+
 <Shot
     name="challenges/search-in-action"
     alt="Searching challenges"
-    region={[240, 262, 1300, 520]}
     caption="Challenges you have solved collect under Solved"
 />
 
@@ -49,13 +69,11 @@ Open the **filter button** next to the search box.
     <Shot
         name="challenges/filtering"
         alt="Filter menu"
-        region={[240, 262, 480, 780]}
         caption="Every filter at rest"
     />
     <Shot
         name="challenges/filtering-in-action"
         alt="Filters applied"
-        region={[240, 262, 480, 780]}
         caption="Unsolved and Easy: 9 of 20"
     />
 </ShotRow>
@@ -77,12 +95,12 @@ The filters live in the address bar, so a filtered view is a link you can share.
 
 If the server is slow, a skeleton of the real layout appears after a short delay, so the cards do not jump when the data arrives.
 
-<Shot
-    name="challenges/loading-skeleton"
-    alt="Loading skeleton"
-    region={[0, 70, 1552, 560]}
-/>
+<Shot name="challenges/loading-skeleton" alt="Loading skeleton" />
 
 ## Next
 
 Click a challenge to open its popup, then follow [Solve challenges](../solve-challenges/).
+
+## For developers
+
+The list is built from [`GET /api/challenges`](../../api/challenges/#list-challenges), which takes the same filters and sort keys as the address bar. The progress card uses [`GET /api/challenges/stats`](../../api/challenges/#count-your-solved-challenges). The search box is more forgiving than the API's `q` parameter, which only matches text inside a title.

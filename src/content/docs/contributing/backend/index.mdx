@@ -2,7 +2,8 @@
 title: Backend
 description: Run the Go API, add routes, change the database and the permission rules, and test it.
 sidebar:
-    order: 2
+    label: Overview
+    order: 0
 ---
 
 import { Aside, Steps, FileTree } from "@astrojs/starlight/components";
@@ -25,18 +26,9 @@ The database starts first and the backend waits for its health check. Without Do
 go run ./cmd/server
 ```
 
-| Variable                 | Default                          | Notes                                                                  |
-| ------------------------ | -------------------------------- | ---------------------------------------------------------------------- |
-| `DATABASE_URL`           | required                         | `postgres://user:pass@host:5432/db`                                    |
-| `SECRET_KEY`             | required                         | Signs session cookies                                                  |
-| `ADMIN_EMAIL`            | required                         | Email of the `admin` user, created on first start                      |
-| `ADMIN_PASSWORD`         | required                         | Password of the `admin` user                                           |
-| `ADDR`                   | `:8000`                          | Listen address                                                         |
-| `POLICY_FILE`            | `internal/policies/default.json` | Permission rules, relative to the working directory                    |
-| `FILES_DIR`              | `./data/files`                   | Where challenge files are stored                                       |
-| `OCTF_USER`, `OCTF_PASS` | unset                            | When both are set, a player with these credentials is created on start |
+The backend needs four values to start: `DATABASE_URL`, `SECRET_KEY`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Every variable, with its default, is in [Configuration](../../reference/configuration/).
 
-On start the server applies the migrations, makes sure the `admin` user exists, loads the policy file and begins listening. The database must be reachable, or it exits. The full list is in [Configuration](../../reference/configuration/).
+On start the server applies the migrations, makes sure the `admin` user exists, loads the policy file and begins listening. The database must be reachable, or it exits.
 
 ## How the code is organised
 
@@ -150,7 +142,7 @@ A check that guards a write must agree with the write. Get `check` before the tr
 
 ## Change the database
 
-A **migration** is a numbered SQL file that changes the database schema. The goose tool applies them in order, and the backend runs any that are new when it starts. The schema comes from the migrations in `internal/database/migrations`, and the queries live in `internal/database/queries`. sqlc turns both into the Go code in `internal/database/dbgen`, so you call a query as an ordinary Go function. The [Database page](../database/) lists every table and column. Call queries through `dbgen.New(q)`, where `q` is the pool or a `pgx.Tx`, and keep SQL out of Go strings. Use `pgx.BeginFunc` when several writes must succeed together.
+A **migration** is a numbered SQL file that changes the database schema. The goose tool applies them in order, and the backend runs any that are new when it starts. The schema comes from the migrations in `internal/database/migrations`, and the queries live in `internal/database/queries`. sqlc turns both into the Go code in `internal/database/dbgen`, so you call a query as an ordinary Go function. The [Database page](./database/) lists every table and column. Call queries through `dbgen.New(q)`, where `q` is the pool or a `pgx.Tx`, and keep SQL out of Go strings. Use `pgx.BeginFunc` when several writes must succeed together.
 
 <Steps>
 
@@ -178,63 +170,19 @@ Nullable columns become pointers, and `uuid` columns use the standard library `u
 
 ### Sample data
 
-The four files in `seed/` fill a development database. They are for development only, and every seeded user shares the published password in `users.sql`. Run them from the repository root, in this order:
-
-```sh
-cat backend/seed/challenges.sql | docker compose exec -T database psql -U openctf -d openctf
-cat backend/seed/users.sql      | docker compose exec -T database psql -U openctf -d openctf
-cat backend/seed/teams.sql      | docker compose exec -T database psql -U openctf -d openctf
-cat backend/seed/solves.sql     | docker compose exec -T database psql -U openctf -d openctf
-```
-
-Each file runs in one transaction and skips what already exists, so running it again is safe.
+The files in `seed/` fill a development database with challenges, players, teams and solves. They are for development only. [Add sample data](../../getting-started/installation/#add-sample-data) has the commands and says what each file adds.
 
 ## Change who may do what
 
-The rules are JSON in `internal/policies/default.json`. The engine in `internal/policy` evaluates them, and `internal/auth` collects the attributes a check needs.
+The rules are JSON in `internal/policies/default.json`. The engine in `internal/policy` evaluates them, and `internal/auth` collects the attributes a check needs. A request is allowed when some statement allows it and no statement denies it, and roles do not inherit.
 
-A request is allowed when some statement allows it and no statement denies it. A statement lists the `subjects` it applies to, the `actions`, the `resources` (API paths) and optional `conditions`. Roles do not inherit, so a statement lists every role it covers. The default file has five policies: `system-deny`, `public`, `player`, `maintainer` and `admin`. [Roles and permissions](../../accounts/roles-and-permissions/) explains what they mean for each role.
+The [Policy reference](./policies/) covers the statement format, every operator and attribute, the default statements and how to add an action. A typo in the file stops the backend at startup, so it cannot silently turn a rule off.
 
-<Steps>
-
-1. Edit a statement in `default.json`, or add a new one to the right policy.
-
-2. If you need a new action, add it to `internal/policy/actions.go` first. The loader rejects any action that matches none of the known ones.
-
-3. Restart the backend. A missing or invalid file stops it at startup, and the loader also rejects unknown fields, effects, operators and condition keys, so a typo cannot silently turn a rule off.
-
-4. Add expectations to `internal/policy/default_policy_test.go`, which tests the default policy.
-
-</Steps>
-
-Every attribute that a deny statement reads must be set by the handler, because a condition on a missing attribute fails and the deny then does not apply.
+Every attribute that a deny statement reads must be set by the handler, because a condition on a missing attribute is false and the deny then does not apply.
 
 ## Test it
 
-Run the tests from `backend/`. The leading `./` is required.
-
-```sh
-go test -p 4 ./...
-```
-
-The database tests start a PostgreSQL container with testcontainers, so Docker must be running. If it cannot be reached the tests fail instead of being skipped. `-p 4` limits how many packages start a container at the same time.
-
-<Aside>
-    Each package gets its own container and its tests share one database, so
-    give things unique names with `testdb.Unique()` and clean up whatever
-    changes global state.
-</Aside>
-
-Two helper packages do the setup. `internal/testutil/testdb` starts the container with `testdb.Run(m)` and creates users, teams, challenges and settings changes. `internal/testutil/testenv` builds the routes with the default policy, signs users in through the login route and sends requests as them.
-
-| Command                           | What it does                                                           |
-| --------------------------------- | ---------------------------------------------------------------------- |
-| `go run ./tools/coverage`         | Runs every test and prints statement coverage per package and in total |
-| `go run ./tools/coverage -min 80` | Also exits with an error if the total is below 80 percent              |
-| `go run ./tools/coverage -html`   | Also writes `coverage.html` to browse uncovered lines                  |
-| `go vet ./...`                    | Checks the code for common mistakes                                    |
-
-The coverage tool leaves out the generated code, `cmd/`, `tools/` and the test helpers, and it stops without a report if a test fails.
+Run `go test -p 4 ./...` from `backend/`, with Docker running, because the database tests start a PostgreSQL container each. [Testing](./testing/) covers the helpers, coverage and the Windows caveat.
 
 ## Build the images
 
@@ -242,3 +190,5 @@ The coverage tool leaves out the generated code, `cmd/`, `tools/` and the test h
 docker build --target development -t openctf-backend:dev .
 docker build --target production  -t openctf-backend .
 ```
+
+The production image is a small static binary. It copies `default.json` to `/policies/default.json` and sets `POLICY_FILE` to that path, so you do not set it yourself.

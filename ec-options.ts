@@ -1,4 +1,6 @@
-export const expressiveCode = {
+import type { StarlightExpressiveCodeOptions } from "@astrojs/starlight/expressive-code";
+
+export const expressiveCode: StarlightExpressiveCodeOptions = {
     themes: ["github-dark"],
     useStarlightDarkModeSwitch: false,
     defaultProps: { frame: "none" },

@@ -1,6 +1,7 @@
 FROM node:24-alpine AS development
 ENV ASTRO_TELEMETRY_DISABLED=1
 WORKDIR /app
+RUN apk add --no-cache git && git config --system --add safe.directory '*'
 RUN chown node:node /app
 USER node
 COPY --chown=node:node package*.json ./

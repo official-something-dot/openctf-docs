@@ -8,7 +8,9 @@ sidebar:
 import { Steps, Aside } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
 
-This page walks through an event in order, using only what the admin area can do today. Each step links to the page that covers it in full.
+A checklist in the order things happen, limited to what the admin area can do today. Each step links to the page that covers it in full.
+
+A fresh install is already set up to run, which is worth knowing before you change anything. The event is called OpenCTF, it started when the database was created, it ends seven days later, registration is open and teams hold up to five players. Change what you need, then let players in.
 
 ## Before the event
 
@@ -16,7 +18,7 @@ This page walks through an event in order, using only what the admin area can do
 
 1. **Start the platform and sign in as `admin`.** [Installation](../../getting-started/installation/) lists the five values `.env.dev` needs. Open **Admin** in the navbar and stay on the **Config** tab.
 
-2. **Set the event.** Under **General**, set the name, the start and end time, the largest team and whether registration is open. A fresh install already has defaults, listed in [Run your first event](../../getting-started/first-event/). The start must be before the end. [Event settings](../event-settings/) explains each field.
+2. **Set the event.** Under **General**, set the name, the start and end time, the largest team and whether registration is open. The start must be before the end. [Event settings](../event-settings/) explains each field.
 
 3. **Write the rules and pick a theme.** The rules text shows on the Rules page. Press **Save changes**.
 
@@ -29,7 +31,6 @@ This page walks through an event in order, using only what the admin area can do
 <Shot
     name="admin/challenges"
     alt="Admin challenge list"
-    region={[24, 176, 1504, 440]}
     caption="The Challenges tab shows every challenge, including hidden ones"
 />
 
@@ -60,7 +61,6 @@ Players can open challenges and submit flags from the start time until the end t
 <Shot
     name="admin/teams"
     alt="Admin teams page"
-    region={[24, 176, 1504, 386]}
     caption="One row per team, with rename, hide, ban and delete"
 />
 
@@ -74,6 +74,10 @@ What each action does:
 
 An admin can lift a ban or show a hidden team again with the same button. See [Moderate teams](../../teams/moderate/) for the full list.
 
+## What the event window does
+
+The start and end times decide what players can do. Before the start they cannot open challenges or submit flags. While the event runs they can do both. After the end they can still read challenges and see who solved them, but they cannot submit, and rosters are frozen. Admins and maintainers can read challenges before the start, and admins can still change rosters after the end. [Concepts](../../getting-started/concepts/#the-event-and-its-phases) has the full table.
+
 ## After the event
 
 When the end time passes:
@@ -85,3 +89,7 @@ When the end time passes:
 The phase is worked out from the saved start and end time on every request, so a new end time takes effect straight away. Saving a later end time lets players submit flags again.
 
 For the keys that speed all of this up, see [Keyboard shortcuts](../../interface/keyboard-shortcuts/).
+
+## For developers
+
+Everything on the Config tab is [`PUT /api/admin/settings`](../../api/settings/#change-the-settings), and the Teams tab uses the [admin team routes](../../api/teams/#admin-routes), so an event can be set up and moderated from a script too.

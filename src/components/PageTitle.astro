@@ -1,0 +1,154 @@
+---
+import Default from "@astrojs/starlight/components/PageTitle.astro";
+
+const markdown = `${Astro.url.pathname.replace(/\/?$/, "/")}index.md`;
+const { lastUpdated } = Astro.locals.starlightRoute;
+const updated = lastUpdated?.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+});
+---
+
+<Default {...Astro.props} />
+
+<div class="actions not-content">
+    {
+        lastUpdated && (
+            <>
+                <span class="updated">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                        <path d="M12 7v5l4 2" />
+                    </svg>
+                    <span>Last updated <time datetime={lastUpdated.toISOString()}>{updated}</time></span>
+                </span>
+                <span class="divider" aria-hidden="true" />
+            </>
+        )
+    }
+    <button type="button" data-copy-page data-source={markdown}>
+        <svg
+            class="copy-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+        >
+            <rect width="13" height="13" x="9" y="9" rx="2"></rect>
+            <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"
+            ></path>
+        </svg>
+        <svg
+            class="check-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+        >
+            <path d="m5 12 5 5L20 7"></path>
+        </svg>
+        <span>Copy page</span>
+    </button>
+    <span class="divider" aria-hidden="true"></span>
+    <a href={markdown} target="_blank" rel="noopener">
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+        >
+            <rect width="20" height="14" x="2" y="5" rx="2"></rect>
+            <path d="M6 15V9l2.5 3L11 9v6"></path>
+            <path d="M15 9v6m0 0-2-2m2 2 2-2"></path>
+        </svg>
+        <span>View as Markdown</span>
+    </a>
+</div>
+
+<script>
+    import "./page-actions/copy";
+</script>
+
+<style>
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+        margin-top: 1rem;
+        border-bottom: 1px solid var(--wash-10);
+        padding-bottom: 1rem;
+    }
+    .updated {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        color: var(--dim);
+    }
+    button,
+    a {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        border: none;
+        padding: 0;
+        background: none;
+        font-family: inherit;
+        font-size: 0.875rem;
+        text-decoration: none;
+        color: var(--dim);
+        cursor: pointer;
+        transition: color 100ms;
+    }
+    button:hover,
+    a:hover {
+        color: var(--text-color);
+    }
+    .check-icon,
+    button[data-copied] .copy-icon {
+        display: none;
+    }
+    button[data-copied] .check-icon {
+        display: block;
+        color: var(--accent-color);
+    }
+    .divider {
+        width: 1px;
+        height: 1rem;
+        background-color: var(--wash-10);
+    }
+    @media (max-width: 36rem) {
+        .updated {
+            flex-basis: 100%;
+        }
+        .updated + .divider {
+            display: none;
+        }
+    }
+    svg {
+        width: 1rem;
+        height: 1rem;
+        flex-shrink: 0;
+    }
+</style>

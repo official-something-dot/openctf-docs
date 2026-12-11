@@ -19,3 +19,16 @@ services:
             - ./tests:/work
             - /work/node_modules
         command: sh -c "npm ci --silent && npx playwright test"
+    capture:
+        profiles:
+            - capture
+        image: mcr.microsoft.com/playwright:v1.65.1-noble
+        network_mode: host
+        working_dir: /work
+        environment:
+            OCTF_PASS: ${OCTF_PASS:-}
+        volumes:
+            - ./tests:/work
+            - /work/node_modules
+            - ./src/assets/screenshots:/screenshots
+        command: sh -c "npm ci --silent && npx playwright test -c capture.config.ts"

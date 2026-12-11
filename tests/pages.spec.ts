@@ -31,16 +31,11 @@ for (const path of pages) {
             page,
         }) => {
             await page.goto(path);
-            await expect(page.locator(".groups .group")).toHaveCount(10);
-            await expect(page.locator(".groups details")).toHaveCount(10);
-            await expect(page.locator(".groups details[open]")).toHaveCount(1);
-            await expect(
-                page.locator('.groups details[open] a[aria-current="page"]'),
-            ).toHaveCount(1);
-            await expect(page.locator(".groups li")).toHaveCount(pages.length);
-            await expect(
-                page.locator('.groups a[aria-current="page"]'),
-            ).toHaveCount(1);
+            await expect(page.locator(".groups > details")).toHaveCount(10);
+            await expect(page.locator(".groups a")).toHaveCount(pages.length);
+            const current = page.locator('.groups a[aria-current="page"]');
+            await expect(current).toHaveCount(1);
+            await expect(current).toBeVisible();
         });
 
         test("loads every image", async ({ page }) => {

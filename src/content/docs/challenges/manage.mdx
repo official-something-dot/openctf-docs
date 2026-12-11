@@ -13,7 +13,6 @@ Admins can open the **Challenges** tab in the admin area, using the **Admin** li
 <Shot
     name="admin/challenges"
     alt="Admin challenge list"
-    region={[24, 176, 1504, 440]}
     caption="Totals on top, then one row per challenge"
 />
 
@@ -37,3 +36,7 @@ The pills at the top count the total, visible and hidden challenges, the points 
     files](../../getting-started/installation/#add-sample-data) are the quickest
     way to load a set. See [Not built yet](../../reference/roadmap/).
 </Aside>
+
+## For developers
+
+The tab reads [`GET /api/admin/challenges`](../../api/challenges/#admin-routes), which takes the same filters as the player list and also searches the author.

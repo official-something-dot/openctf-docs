@@ -31,7 +31,6 @@ Once you are in a team, **Teams** is your team page.
 <Shot
     name="teams/list"
     alt="Team page"
-    region={[30, 104, 1490, 880]}
     caption="The invite code, the members and the progress per category"
 />
 
@@ -41,3 +40,7 @@ The header shows the rank, the points and the number of members, with the **invi
 - **Progress**, how many challenges your team has solved in each category.
 - **Recent activity**, the latest solves.
 - **Standing**, your team among the teams around it, with the points gap to each.
+
+## For developers
+
+The two forms call [create a team](../../api/teams/#create-a-team) and [join a team](../../api/teams/#join-a-team). Your team page reads [`GET /api/teams/mine`](../../api/teams/#get-my-team), and its progress and activity come from [progress](../../api/teams/#get-a-teams-progress) and [activity](../../api/teams/#get-a-teams-activity).

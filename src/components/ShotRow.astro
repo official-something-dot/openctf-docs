@@ -1,17 +1,23 @@
 <div class="row not-content">
-	<slot />
+    <slot />
 </div>
 
 <style>
-	.row {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-		gap: 1rem;
-		align-items: start;
-		margin: 1.5rem 0;
-	}
-	.row :global(.shot) {
-		margin: 0;
-		max-width: none;
-	}
+    .row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+        gap: 1rem;
+        align-items: stretch;
+        margin: 1.5rem 0;
+    }
+    .row :global(.shot) {
+        display: grid;
+        grid-template-rows: 1fr auto;
+        align-content: start;
+        margin: 0;
+        max-width: none;
+    }
+    .row :global(.shot .frame) {
+        align-self: start;
+    }
 </style>

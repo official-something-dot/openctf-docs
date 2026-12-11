@@ -32,3 +32,7 @@ Anyone can leave a team with **Leave team** on the team page. A captain with oth
 ## Banned teams
 
 An admin can ban a team. A banned team can still see its page, but cannot submit flags or change its roster. Only an admin can lift the ban.
+
+## For developers
+
+Each action is one call: [update my team](../../api/teams/#update-my-team) for the name and invite code, [remove a member](../../api/teams/#remove-a-member) and [transfer the captaincy](../../api/teams/#transfer-the-captaincy). The rules behind them, such as the frozen roster, are in the [policy reference](../../contributing/backend/policies/#the-deny-statements).

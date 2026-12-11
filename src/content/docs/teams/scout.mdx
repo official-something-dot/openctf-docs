@@ -12,8 +12,26 @@ Scouting shows how another team is doing and how it compares with yours. Open it
 <Shot
     name="teams/scouting"
     alt="Scouting a team"
-    region={[490, 104, 1040, 600]}
     caption="Segfault Society, 2110 points ahead"
 />
 
-Pick a team in the list on the left, or search it by name. The page shows its rank, score and members. If you are on a team, it also shows the points gap to your team, each category's solves for both teams side by side, and the challenges the other team has solved.
+## The team list
+
+The list on the left holds every team you can see, in rank order, and the search box filters it by name as you type. If you are on a team, each row also shows how far that team is from yours: **+120 ahead**, **80 behind** or **tied**. Your own team is marked **your team**. Banned teams carry a **banned** tag. **My team** at the top takes you back to your own team page.
+
+## The team you picked
+
+The header shows the rank, the points and the member count. When you are on a team, a **vs your team** figure sits on the right: how many points they are ahead of you, behind you, or **dead even**.
+
+Under it the page splits in two when you are comparing:
+
+- **By category.** One bar per category that either team has touched. The coloured bar is them and the thin grey one under it is you, so you see at a glance where they are strong and where you have solved things they have not. Under each bar are the challenges they solved there, with points. Categories nobody has touched are folded into one line at the bottom.
+- **Solved by them.** The challenges they have solved that you have not. These are the ones to look at next. Click a row to open the challenge. When the list is empty it says whether you have already solved everything they have, or they have not solved anything yet.
+
+**Recent activity** at the bottom lists their solves, newest first, with who solved what, the points and how long ago. Hover the time for the exact moment.
+
+When you scout your own team, or you have no team, the comparison is dropped and you get a plain category breakdown instead.
+
+## For developers
+
+The page is built from [compare a team with yours](../../api/teams/#compare-a-team-with-yours), the team's [activity](../../api/teams/#get-a-teams-activity) and the [team list](../../api/teams/#list-teams).

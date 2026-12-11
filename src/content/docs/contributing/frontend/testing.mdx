@@ -1,0 +1,118 @@
+---
+title: Frontend testing
+description: Run the Playwright browser tests, write new ones, read a failure and regenerate the screenshots.
+sidebar:
+    order: 2
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+The frontend tests drive a real browser through the interface with Playwright, and run in Playwright's official image, so you need no local browsers. The Go tests for the API are on [Backend testing](../../backend/testing/).
+
+## Run the browser tests
+
+The Playwright tests live in `frontend/tests/`. They run in Playwright's official image, so no browsers are installed locally. They talk to the app on `http://localhost:4000`, or on `OCTF_URL` if you set it.
+
+## Before you run them
+
+The tests sign in as a real player, and that player must be on a team. The challenges are read from the API, so whatever is seeded is what gets tested.
+
+<Steps>
+
+1. Set `OCTF_USER` and `OCTF_PASS` in `.env.dev`. The backend creates that player when it starts.
+
+2. Start the app with `docker compose up`, sign in as that player once and create or join a team.
+
+3. Export the same two values in your shell, because the `docker run` command passes them through.
+
+    ```sh
+    export OCTF_USER=player
+    export OCTF_PASS=the-password-from-env-dev
+    ```
+
+4. Run the command from `frontend/`.
+
+    ```sh
+    docker run --rm --network host -e OCTF_USER -e OCTF_PASS \
+      -v "$PWD":/app -w /app \
+      mcr.microsoft.com/playwright:v1.65.1-noble \
+      npx playwright test
+    ```
+
+</Steps>
+
+To run less, add a name or a project to the end of the command. `npx playwright test layout --project=chromium` runs the layout tests, and `npx playwright test flows public` runs the click-through tests.
+
+## What each spec covers
+
+| Spec              | What it checks                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `layout.spec.ts`  | Every page at 19 screen sizes, from a 390 by 844 phone to a 5120 by 1440 ultrawide, and while the window is resized live |
+| `flows.spec.ts`   | The challenge popup and its links, the filters, Ctrl+K and the nav                                                       |
+| `pages.spec.ts`   | The account form, your team and its members, scouting, the scoreboard, the 404 page and the loading skeletons            |
+| `forms.spec.ts`   | The register form: length hints, short values rejected, the 32-character cap and the spacing between fields              |
+| `session.spec.ts` | Signing in, returning to the page you came from, logging out and a taken username                                        |
+| `public.spec.ts`  | What signed-out visitors see: the sign-in page without a "session expired" warning, and an error for a wrong password    |
+| `palette.spec.ts` | The command palette: opening, filtering, going back with Escape and Backspace, and the team actions for admins           |
+| `ui.spec.ts`      | The shared look: surfaces without outline borders, hidden scrollbars, scroll fade, button heights and empty states       |
+| `admin.spec.ts`   | Each admin section loads, fits the screen and has no errors. Skipped unless `OCTF_ADMIN_PASS` is set                     |
+| `visual.spec.ts`  | Pages compared with saved pictures                                                                                       |
+
+**The layout tests** fail when anything sticks out of the screen, the page scrolls sideways, text is smaller than 8px, or the page throws an error. A page needs no test code of its own: add its path to `PAGES` in `layout.spec.ts` and it is opened at every size.
+
+**The skeleton tests** slow the API on purpose. Moving between challenges, teams, the scoreboard and home must show the skeleton and then the page. A test visits a page and leaves it first, so the app has saved a copy, and every card in the skeleton must then sit within 4 pixels of the real card, so nothing jumps when the data arrives. Typing in a search box must not show a skeleton or lose focus.
+
+## Admin tests
+
+The admin tests need an admin login. Set `OCTF_ADMIN_PASS`, and `OCTF_ADMIN_USER` too if the admin's username is not `admin`. Without the password they are skipped.
+
+## Writing a browser test
+
+A flow test opens a page, does something and checks the result.
+
+```ts
+test("the standing link goes to the scoreboard", async ({ page }) => {
+    await openPage(page, "/teams");
+    await page.getByTitle("View scoreboard").click();
+    await expect(page).toHaveURL(/\/scoreboard$/);
+});
+```
+
+The shared helpers are in `tests/helpers.ts`. Put the flow for a new page in `pages.spec.ts` next to the others.
+
+## When a test fails
+
+A failed test keeps a screenshot and a trace in `test-results/`. The report of the last run is `frontend/playwright-report/index.html`, and you can open it in a browser. In CI a failed test is retried once.
+
+## Type check and formatting
+
+These two checks run inside the frontend container, from the repository root.
+
+```sh
+docker compose exec frontend npx svelte-check --tsconfig ./tsconfig.json
+docker compose exec frontend npx prettier --write src
+```
+
+The type check should stay at 0 errors and 0 warnings. Prettier formats the code.
+
+## Regenerate the screenshots
+
+The pictures in the repository's `images/` folder come from a Playwright project called `gallery`. It is not part of a normal test run.
+
+It needs the app running with a database that looks like a live event, with teams, players and solves spread over a few days. The seed files in `backend/seed` give you that, see [Add sample data](../../../getting-started/installation/#add-sample-data). It signs in as the test player and as the admin, publishes a rules text, and writes one PNG per page and state, each 1552 by 1209 pixels. It overwrites files with the same names.
+
+```sh
+export OCTF_ADMIN_PASS=the-ADMIN_PASSWORD-from-env-dev
+npx playwright test --project=gallery
+```
+
+To use the Playwright image, mount the repository root so the tests can reach `images/`.
+
+```sh
+docker run --rm --network host -e OCTF_USER -e OCTF_PASS -e OCTF_ADMIN_PASS \
+  -v "$(git rev-parse --show-toplevel)":/repo -w /repo/frontend \
+  mcr.microsoft.com/playwright:v1.65.1-noble \
+  npx playwright test --project=gallery
+```
+
+Set `OCTF_IMAGES` to write the pictures somewhere else.

@@ -1,0 +1,226 @@
+---
+title: Policy reference
+description: How the permission rules are written, how a request is decided and every attribute, action and default statement.
+sidebar:
+    order: 2
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Every route in OpenCTF asks one question before it does anything: may this person do this action here? The answer comes from a JSON file of rules. This page is the full reference for that file. If you only want to know what each role can do, [Roles and permissions](../../../accounts/roles-and-permissions/) is shorter.
+
+## Change a rule in five minutes
+
+<Steps>
+
+1. Open `backend/internal/policies/default.json` and find the statement that covers the action. The `sid` names are descriptive, so searching for `TeamCaptain` or `RosterFrozen` gets you there.
+
+2. Edit it. To give a role an action, add the role to `subjects` and the action to `actions`. To tighten a rule, add a condition.
+
+3. Restart the backend. The file is read once at startup, and a mistake stops the server with a message that names the policy and the statement.
+
+4. Add a case to `internal/policy/default_policy_test.go` so the change is pinned down, then run `go test ./internal/policy/`.
+
+</Steps>
+
+The rest of this page explains the pieces.
+
+## How a request is decided
+
+A route calls `a.Authorise(action, handler)` or `a.IsAllowed(r, u, action, resource)`. Either one builds a **request** from three sources and hands it to the engine.
+
+| Part     | Comes from                                                                         |
+| -------- | ---------------------------------------------------------------------------------- |
+| Subject  | The signed-in user: id, role, banned flag and team details. A visitor has none     |
+| Resource | The path being called, plus the row the handler loaded, such as a team             |
+| Context  | The event: its phase, start and end, team size limit, registration and admin count |
+
+The engine then goes through every statement in every policy.
+
+1. A statement **matches** when one of its `subjects`, one of its `actions` and one of its `resources` match the request, and every one of its `conditions` holds.
+2. If any matching statement is a `deny`, the request is refused. Deny always wins.
+3. Otherwise, if any matching statement is an `allow`, the request is allowed.
+4. Otherwise it is refused. Nothing matching means no.
+
+A refused request is answered `401` for a visitor and `403` for a signed-in user. Each refusal is written to the log at debug level with the action, the path, the reason and the policy and statement that decided it, which is the quickest way to find out why a request was turned away.
+
+## Anatomy of a statement
+
+```json
+{
+    "sid": "TeamCaptain",
+    "effect": "allow",
+    "subjects": ["role:user", "role:maintainer", "role:admin"],
+    "actions": ["team:update", "team:kick", "team:transfer_captain"],
+    "resources": ["/api/teams/mine", "/api/teams/mine/*"],
+    "conditions": [
+        { "operator": "Equals", "key": "subject.is_captain", "value": true },
+        {
+            "operator": "Equals",
+            "key": "resource.id",
+            "value": "${subject.team_id}"
+        }
+    ]
+}
+```
+
+Statements sit in a list inside a **policy**, which has an `id` and nothing else of its own. Policies only group statements, and every policy is checked.
+
+| Field        | Meaning                                                                              |
+| ------------ | ------------------------------------------------------------------------------------ |
+| `sid`        | A name for the statement. It shows up in logs and in this page                       |
+| `effect`     | `allow` or `deny`                                                                    |
+| `subjects`   | Who it applies to: `role:<role>`, `user:<id>` or `*` for everyone, visitors included |
+| `actions`    | What is being done, such as `team:update`. `*` and patterns like `team:*` work       |
+| `resources`  | API paths the statement covers                                                       |
+| `conditions` | Optional. Every condition must hold for the statement to apply                       |
+
+Roles do not inherit. A statement for `role:user` does not cover maintainers or admins, so list every role it should apply to.
+
+### How patterns match
+
+Subjects, actions and resources all use the same simple matching. Without a `*`, the text must be identical. A `*` matches any run of characters, and that includes `/`.
+
+That has one trap. `/api/teams/*` does not match `/api/teams` itself, because the pattern needs the slash. When a statement should cover both a collection and its items, list both, as `TeamCaptain` does with `/api/teams/mine` and `/api/teams/mine/*`.
+
+A new route needs its path in the `resources` of an allow statement, or every request to it is refused.
+
+## Conditions
+
+A condition compares a **key** with a **value** using an **operator**.
+
+| Operator      | True when                                               |
+| ------------- | ------------------------------------------------------- |
+| `Equals`      | The two are equal. Numbers compare as numbers           |
+| `NotEquals`   | They are not equal                                      |
+| `In`          | The key's value is in the list given as `value`         |
+| `NotIn`       | The key's value is not in the list                      |
+| `LessThan`    | The key is smaller than the value. Both must be numbers |
+| `GreaterThan` | The key is larger than the value. Both must be numbers  |
+
+A value written as `"${scope.attribute}"` is replaced by that attribute before comparing, so a condition can compare two things about the request. `"${subject.team_id}"` is how a rule says the team being touched is your own.
+
+<Aside type="caution" title="A missing attribute makes the condition fail">
+    A condition that reads an attribute nobody set is false. That is safe for an
+    allow statement, which then does not apply. It is dangerous for a deny
+    statement, because the deny quietly stops applying and the request goes
+    through. That is why every attribute a deny rule reads must be set by the
+    handler. `KeepLastAdmin` reads `resource.role`, `CaptainMustTransfer` reads
+    `resource.member_count` and `NoJoinBannedTeam` reads `resource.banned`, and
+    the team and user handlers set them.
+</Aside>
+
+A condition that is broken, such as `LessThan` on text, never grants access. It counts as not holding.
+
+## Attributes
+
+### Subject
+
+The person making the request. A visitor has an empty id and role, and every flag is false.
+
+| Key                   | Type    | Meaning                                              |
+| --------------------- | ------- | ---------------------------------------------------- |
+| `subject.id`          | string  | The user id. Empty for a visitor                     |
+| `subject.role`        | string  | `user`, `maintainer` or `admin`. Empty for a visitor |
+| `subject.banned`      | boolean | The account is banned                                |
+| `subject.has_team`    | boolean | The user is on a team                                |
+| `subject.team_id`     | string  | The team's id. Empty when there is none              |
+| `subject.is_captain`  | boolean | The user is the captain of `subject.team_id`         |
+| `subject.team_banned` | boolean | `subject.team_id` is banned                          |
+
+### Resource
+
+The thing being acted on.
+
+| Key               | Type   | Meaning                                                              |
+| ----------------- | ------ | -------------------------------------------------------------------- |
+| `resource.id`     | string | The id of the row the handler loaded. Empty on routes that load none |
+| `resource.path`   | string | The request path. This is what `resources` patterns match            |
+| `resource.<name>` | any    | Attributes the handler sets, listed below                            |
+
+| Resource  | Attributes the handler sets        |
+| --------- | ---------------------------------- |
+| Team      | `member_count`, `banned`, `hidden` |
+| Challenge | `visible`, `owner_id`              |
+
+The default policy also reads `resource.role` for users, and `resource.needs_instance` and `resource.team_id` for container instances. Those belong to routes that are [not built yet](../../../reference/roadmap/), so nothing sets them today.
+
+### Context
+
+The state of the event, read fresh on every request.
+
+| Key                     | Type    | Meaning                                 |
+| ----------------------- | ------- | --------------------------------------- |
+| `context.ctf_phase`     | string  | `not_started`, `running` or `ended`     |
+| `context.ctf_start`     | number  | The start time in Unix seconds          |
+| `context.ctf_end`       | number  | The end time in Unix seconds            |
+| `context.now`           | number  | The current time in Unix seconds        |
+| `context.max_team_size` | number  | The team size limit                     |
+| `context.registration`  | boolean | Whether registration is open            |
+| `context.admin_count`   | number  | How many accounts have the `admin` role |
+
+There is one more key, `request.action`, which holds the action being checked. `DenyBanned` uses it to let banned players keep reading public pages.
+
+The loader accepts only keys that start with `subject.`, `resource.` or `context.`, and `request.action`.
+
+## The default policies
+
+The default file has five policies. Reading them in order shows how the pieces fit.
+
+| Policy        | Applies to                       | Statements                                                                                                                                                                                                                                                         |
+| ------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `system-deny` | Everyone                         | `DenyBanned`, `DenyBannedTeam`, `NoJoinBannedTeam`, `NoSelfRoleChange`, `KeepLastAdmin`, `CaptainMustTransfer`, `RosterFrozen`                                                                                                                                     |
+| `public`      | Everyone, visitors included      | `PublicRead`, `Registration`                                                                                                                                                                                                                                       |
+| `player`      | `user`, `maintainer` and `admin` | `PlayerChallengeRead`, `PlayerChallengeRoutes`, `PlayerSubmit`, `PlayerSubmitRoute`, `TeamInstanceStart`, `TeamInstanceControl`, `SelfAccount`, `Login`, `SelfAuth`, `LiveFeed`, `TeamCreate`, `TeamJoinUnlimited`, `TeamJoinNotFull`, `TeamMember`, `TeamCaptain` |
+| `maintainer`  | `maintainer` and `admin`         | `ChallengeAuthoring`, `ChallengeOwner`, `ChallengeOwnerRoutes`, `ChallengeReadAll`, `InstanceOperator`                                                                                                                                                             |
+| `admin`       | `admin`                          | `ChallengeAdmin`, `InstanceAdmin`, `UserAdmin`, `TeamAdmin`, `SubmissionAdmin`, `EventAdmin`                                                                                                                                                                       |
+
+### The deny statements
+
+These are the rules that always win. They are the reason a banned player stays banned whatever else the policy grants.
+
+| Statement             | Denies                                                                                                                 | When                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `DenyBanned`          | Every action except `user:read_public` and `team:read_public`                                                          | The subject is banned                                                                 |
+| `DenyBannedTeam`      | `challenge:submit`, `instance:start`, `team:update`, `team:kick`, `team:transfer_captain`, `team:leave`, `team:delete` | The subject's team is banned. It covers the player routes, so admin routes still work |
+| `NoJoinBannedTeam`    | `team:join`                                                                                                            | The team being joined is banned                                                       |
+| `NoSelfRoleChange`    | `user:set_role`, `user:ban`, `user:delete`                                                                             | The target user is the subject                                                        |
+| `KeepLastAdmin`       | `user:set_role`, `user:ban`, `user:delete`                                                                             | The target is an admin and fewer than two admins exist                                |
+| `CaptainMustTransfer` | `team:leave`                                                                                                           | The subject is the captain and the team has more than one member                      |
+| `RosterFrozen`        | `team:join`, `team:leave`, `team:kick`                                                                                 | The event has ended and the subject is not an admin                                   |
+
+### Why a full team is an allow rule
+
+There is no deny for a full team. The operators have no "greater than or equal", so the rule is written the other way round. Joining is allowed by `TeamJoinUnlimited` when `context.max_team_size` is 0, or by `TeamJoinNotFull` when `resource.member_count` is less than `context.max_team_size`. A team that is full matches neither, so the request falls through to the default and is refused.
+
+## Actions
+
+Actions are named in `backend/internal/policy/actions.go`. The loader rejects an action pattern that matches none of them, so a typo fails at startup. Add a new action to that file before you use it in the policy.
+
+| Resource     | Actions                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| challenge    | `read`, `download`, `view_solves`, `read_secrets`, `create`, `update`, `manage_files`, `delete`, `submit`                                              |
+| instance     | `start`, `read`, `reset`, `extend`, `stop`                                                                                                             |
+| team         | `create`, `join`, `read_private`, `read_public`, `update`, `leave`, `kick`, `transfer_captain`, `delete`, `ban`                                        |
+| user         | `register`, `login`, `read_private`, `read_public`, `update`, `list`, `create`, `ban`, `set_role`, `delete`, `manage_keys`, `list_keys`, `revoke_keys` |
+| submission   | `read`, `delete`                                                                                                                                       |
+| announcement | `create`, `delete`                                                                                                                                     |
+| settings     | `read`, `update`                                                                                                                                       |
+| audit        | `read`                                                                                                                                                 |
+
+Many of these have no route yet. The permission exists so a policy can be written before the feature is.
+
+## What the loader rejects
+
+The backend refuses to start, and says why, when the file:
+
+- is missing, or is not valid JSON;
+- has a field it does not know, such as `efect` for `effect`;
+- repeats a policy `id`, or leaves one out;
+- has an `effect` other than `allow` or `deny`;
+- has a statement with no `subjects`, `actions` or `resources`;
+- names an action that matches none of the known ones;
+- has a resource that is neither `*` nor a path starting with `/`;
+- uses an unknown operator or a key outside the allowed scopes.
+
+A rule you wrote wrongly therefore fails loudly at startup, and cannot silently stop applying.

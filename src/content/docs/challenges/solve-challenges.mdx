@@ -8,7 +8,18 @@ sidebar:
 import { Aside, Steps, Tabs, TabItem } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
 
-Click a challenge in the list to open its popup. A solve belongs to your team, so [join or create a team](../../teams/join-or-create/) first. The popup header shows the category, points, difficulty, author and how many teams have solved it.
+Click a challenge in the list to open its popup. A solve belongs to your team, so [join or create a team](../../teams/join-or-create/) first. The popup header shows the category, points, difficulty, author and how many teams have solved it. Category, difficulty and author are buttons: click one and the popup closes and the list is filtered to match, which is a quick way to find the next challenge of the same kind.
+
+## Read the challenge
+
+The **Overview** tab starts with the description. Long descriptions are cut short, and **Show more** unfolds the rest. Line breaks are kept, so authors can lay out hints or commands the way they meant them.
+
+Below the description you may find two more cards, depending on the challenge:
+
+- **Connection.** A challenge that runs on a server shows its host and port, plus a copy button. If the author wrote `nc pwn.example.com 1337`, you get `pwn.example.com` and `1337` split out and the whole line copied. Challenges that need their own container per team show **Create instance** instead. That button will not work yet, because containers are [not built](../../reference/roadmap/). Use the **Needs a connection** filter to find these challenges.
+- **Files.** Click a filename to download it. If a download fails, the reason shows under the list.
+
+## Submit the flag
 
 <Steps>
 
@@ -30,28 +41,17 @@ The flag field above the list checks a flag against every challenge, so you do n
 
 <Tabs>
     <TabItem label="Overview">
-        <Shot
-            name="challenges/popup"
-            alt="Challenge popup"
-            region={[383, 410, 786, 389]}
-            radius={18}
-        />
+        <Shot name="challenges/popup" alt="Challenge popup" bare />
     </TabItem>
     <TabItem label="Solved">
         <Shot
             name="challenges/popup-solved"
             alt="Solved challenge popup"
-            region={[383, 410, 786, 389]}
-            radius={18}
+            bare
         />
     </TabItem>
     <TabItem label="Solves">
-        <Shot
-            name="challenges/popup-solves"
-            alt="Solves tab"
-            region={[383, 292, 786, 624]}
-            radius={18}
-        />
+        <Shot name="challenges/popup-solves" alt="Solves tab" bare />
     </TabItem>
 </Tabs>
 
@@ -63,3 +63,7 @@ Once your team has solved a challenge, a green banner, **Your team has solved th
 </Aside>
 
 When anyone solves a challenge, a small message, called a toast, slides in at the bottom right for everyone who is online. It shows who solved what and the points, and says **You** for your own solves. The counts update live.
+
+## For developers
+
+A flag goes to [`POST /api/challenges/submit`](../../api/challenges/#submit-a-flag), which also explains the rate limit. The **Solves** tab reads [who solved a challenge](../../api/challenges/#list-who-solved-a-challenge), downloads use [`GET /api/challenges/{id}/files/{fid}`](../../api/challenges/#download-a-file), and the toasts come from the [live stream](../../api/scoreboard/#stream-live-events).

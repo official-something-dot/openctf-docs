@@ -5,7 +5,7 @@ sidebar:
     order: 2
 ---
 
-This page describes what the OpenCTF backend does with passwords and sign-ins. It is for organisers who want to know how accounts are handled, and for developers who need to understand sessions before scripting the [API](../../api/).
+How OpenCTF handles passwords and sign-ins. Read it if you run an event and want to know what happens to your players' accounts, or if you are about to script the [API](../../api/) and need to understand sessions first.
 
 A few words first. A **session** is the signed-in state your browser carries from one request to the next. The backend keeps it in **cookies**, small values the browser stores and sends back with every request. A **hash** is a scrambled form of a value that can be checked against the original but cannot be turned back into it.
 

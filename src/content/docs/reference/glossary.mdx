@@ -1,0 +1,115 @@
+---
+title: Glossary
+description: Plain-language definitions of the terms used across the OpenCTF docs, from flag and solve to policy and refresh token.
+sidebar:
+    order: 2
+---
+
+Terms are grouped by who tends to need them. Each entry links to the page that goes deeper. The words in the first group are the ones every player and organiser meets on day one.
+
+## The competition
+
+**Capture the Flag (CTF)**
+A competition where teams solve security puzzles. OpenCTF runs one event at a time, with one name, one start and one end. See [Concepts](../../getting-started/concepts/).
+
+**Challenge**
+A single puzzle worth a fixed number of points. It has a category, a difficulty and an author, and it can come with files to download or a server to connect to. See [Browse and filter](../../challenges/browse-and-filter/).
+
+**Flag**
+The secret text a challenge hides, often written like `CTF{...}`. Finding it proves you solved the puzzle, and submitting it earns the points. A flag must match exactly, including its case.
+
+**Solve**
+A flag accepted for a challenge. A solve belongs to a team, and each challenge counts once per team, so sending the flag again adds no points.
+
+**Phase**
+Where the event is on its clock: not started, running or ended. The phase is worked out from the start and end time on every request, and it decides what players may do.
+
+**Scoreboard**
+The ranking of teams and players. It updates by itself as solves come in. See [Scoreboard](../../scoreboard/).
+
+**Projector view**
+A scoreboard layout made for a big screen at an on-site event. See [Projector view](../../scoreboard/projector/).
+
+## Teams
+
+**Team**
+The unit that scores. A player is on at most one team, and a player with no team cannot submit flags. See [Join or create a team](../../teams/join-or-create/).
+
+**Captain**
+The player who runs a team: renames it, replaces the invite code and removes members. The player who creates a team is its first captain.
+
+**Invite code**
+The secret a captain shares so others can join. Replacing it makes the old code stop working.
+
+**Roster**
+The list of who is on each team. It is frozen when the event ends, so only admins can change it after that.
+
+**Hidden team**
+A team left out of public lists, rankings and recent solves. Its members keep using it. Admins hide teams. See [Moderate teams](../../teams/moderate/).
+
+**Banned team**
+A team that cannot submit flags or change its roster. Only an admin lifts a ban.
+
+**Scouting**
+Comparing another team with yours, category by category. See [Scout other teams](../../teams/scout/).
+
+## Accounts and permissions
+
+**Role**
+What an account may do: `user`, `maintainer` or `admin`. See [Roles and permissions](../../accounts/roles-and-permissions/).
+
+**Maintainer**
+A role for challenge authors. Maintainers read every challenge at any time. The routes for writing challenges are [not built yet](../roadmap/).
+
+**Admin**
+The organiser role. Admins open the admin pages, moderate teams and change the event settings.
+
+**Banned player**
+An account that is refused every action except reading public team and user information.
+
+**Session**
+The signed-in state your browser carries from one request to the next. It is kept in cookies. See [Security and sessions](../../accounts/security/).
+
+**Cookie**
+A small value the browser stores and sends back with every request. OpenCTF uses three: `session`, `refresh` and `device`.
+
+**Refresh token**
+A longer-lived value that gets a new session when the old one expires after 15 minutes. Each one works once and is replaced every time it is used.
+
+**Hash**
+A scrambled form of a value that can be checked against the original but cannot be turned back into it. Passwords are stored only as hashes.
+
+**Rate limit**
+A cap on how often something can be done. Sign-in attempts and flag submissions have one. See [Rate limits](../../api/#rate-limits).
+
+## For developers
+
+**API**
+The JSON interface the web interface talks to, and that you can script. See the [API overview](../../api/).
+
+**Route**
+One method and path of the API, such as `POST /api/challenges/submit`.
+
+**Server-sent events**
+A standard way for a server to keep a connection open and push messages to a browser. OpenCTF uses it for live solve toasts. See [Stream live events](../../api/scoreboard/#stream-live-events).
+
+**Policy**
+The JSON file of permission rules that the backend checks on every request. See the [Policy reference](../../contributing/backend/policies/).
+
+**Statement**
+One rule in a policy. It allows or denies a set of actions for a set of subjects on a set of resources, under optional conditions.
+
+**Action**
+A named thing that can be done, such as `team:update`. Policies grant and deny actions.
+
+**Migration**
+A numbered SQL file that changes the database schema. The backend applies new ones when it starts. See [Database](../../contributing/backend/database/).
+
+**sqlc**
+A tool that turns SQL query files into Go code. You edit the SQL and never the generated code.
+
+**Seed data**
+Sample challenges, players, teams and solves for a development database. See [Add sample data](../../getting-started/installation/#add-sample-data).
+
+**Skeleton**
+A grey copy of a page's layout that shows while data loads, so the page does not jump when it arrives. See [Frontend](../../contributing/frontend/#how-pages-get-their-data).
