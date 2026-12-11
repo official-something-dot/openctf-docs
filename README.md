@@ -1,6 +1,6 @@
 # OpenCTF Docs
 
-Available at: Openctf.no/docs
+Available at: [openctf.no](https://openctf.no)
 
 Documentation for [OpenCTF](https://github.com/official-something-dot/openctf), built with [Starlight](https://starlight.astro.build).
 
@@ -39,15 +39,3 @@ Prettier settings are in `.prettierrc`: four-space indents and 80 columns, the s
 ```sh
 docker run --rm -v "$PWD":/work -w /work node:24-alpine npx --yes prettier@3.10.1 --write .
 ```
-
-## Brand
-
-Two brands mirror the app's themes: `betauia` (blue, the default) and `openctf` (violet). Pick one with `const brand` at the top of `astro.config.ts`.
-
-| What    | Where                       |
-| ------- | --------------------------- |
-| Colours | `src/styles/brand.css`      |
-| Logo    | `src/components/Logo.astro` |
-| Favicon | `public/favicon.svg`        |
-
-The logo is an inline SVG, so it takes its colours from the brand variables. The favicon is Starlight's default.
