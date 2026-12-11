@@ -1,0 +1,244 @@
+---
+title: Backend
+description: Run the Go API, add routes, change the database and the permission rules, and test it.
+sidebar:
+    order: 2
+---
+
+import { Aside, Steps, FileTree } from "@astrojs/starlight/components";
+
+The backend is a Go JSON API on top of PostgreSQL. Sessions are cookies, and permissions come from a policy file.
+
+You need Go 1.27.3 and PostgreSQL to run it without Docker. The tests run on your machine too, so they need Go and Docker. [sqlc](https://sqlc.dev), which generates Go code from SQL, is only needed when you change SQL.
+
+## Run it
+
+With Docker Compose, from the repository root:
+
+```sh
+docker compose up backend
+```
+
+The database starts first and the backend waits for its health check. Without Docker, set the variables below and run this from `backend/`:
+
+```sh
+go run ./cmd/server
+```
+
+| Variable                 | Default                          | Notes                                                                  |
+| ------------------------ | -------------------------------- | ---------------------------------------------------------------------- |
+| `DATABASE_URL`           | required                         | `postgres://user:pass@host:5432/db`                                    |
+| `SECRET_KEY`             | required                         | Signs session cookies                                                  |
+| `ADMIN_EMAIL`            | required                         | Email of the `admin` user, created on first start                      |
+| `ADMIN_PASSWORD`         | required                         | Password of the `admin` user                                           |
+| `ADDR`                   | `:8000`                          | Listen address                                                         |
+| `POLICY_FILE`            | `internal/policies/default.json` | Permission rules, relative to the working directory                    |
+| `FILES_DIR`              | `./data/files`                   | Where challenge files are stored                                       |
+| `OCTF_USER`, `OCTF_PASS` | unset                            | When both are set, a player with these credentials is created on start |
+
+On start the server applies the migrations, makes sure the `admin` user exists, loads the policy file and begins listening. The database must be reachable, or it exits. The full list is in [Configuration](../../reference/configuration/).
+
+## How the code is organised
+
+<FileTree>
+
+- backend/
+    - cmd/server/ the entrypoint
+    - internal/
+        - auth/ login, sessions, passwords and the permission helpers
+        - challenges/
+        - config/ environment variables
+        - database/
+            - migrations/ goose migrations, built into the binary
+            - queries/ sqlc query files
+            - dbgen/ generated code, never edited by hand
+        - health/
+        - httpserver/ the mux in `app.go`, the server and request logging
+        - httpx/ JSON helpers shared by every feature
+        - live/ the stream of new solves
+        - policies/ default.json, the permission rules
+        - policy/ the engine that evaluates them
+        - settings/
+        - teams/
+        - testutil/ helpers for tests
+    - seed/ sample data for development databases
+    - tools/coverage/ the coverage report
+    - sqlc.yaml
+
+</FileTree>
+
+Every feature is a package under `internal/` with two exported functions. `New` takes what the feature depends on, and `Register` adds its routes to the mux. `internal/httpserver/app.go` builds each feature and calls `Register`, and the request logger records every route on its own.
+
+## Add an API route
+
+<Steps>
+
+1. Create the package, for example `internal/example/example.go`. This one answers `GET /api/admin/example` for anyone allowed the `settings:read` action.
+
+    ```go
+    package example
+
+    import (
+        "net/http"
+
+        "github.com/betauia/openctf/backend/internal/auth"
+        "github.com/betauia/openctf/backend/internal/httpx"
+        "github.com/betauia/openctf/backend/internal/policy"
+    )
+
+    type Handler struct {
+        a *auth.Auth
+    }
+
+    func New(a *auth.Auth) *Handler {
+        return &Handler{a: a}
+    }
+
+    func (h *Handler) Register(mux *http.ServeMux) {
+        mux.HandleFunc("GET /api/admin/example", h.a.Authorise(policy.SettingsRead, h.read))
+    }
+
+    func (h *Handler) read(w http.ResponseWriter, r *http.Request, u *auth.User) {
+        httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
+    }
+    ```
+
+2. Register it in `internal/httpserver/app.go`, next to the other features.
+
+    ```go
+    example.New(a).Register(mux)
+    ```
+
+3. Let the policy file cover the new path. Add it to the `resources` of a statement that allows the action, or the request is refused. For this route that is the `EventAdmin` statement of the `admin` policy.
+
+    ```json
+    "resources": ["/api/admin/settings", "/api/admin/example"]
+    ```
+
+4. Restart the backend. The policy file is read at startup.
+
+</Steps>
+
+Put the method in the route pattern, as in `"GET /api/..."`, so other methods answer `405`. Read path values with `r.PathValue("name")`, or with `httpx.PathID` for UUIDs.
+
+### Choose how a route is protected
+
+Never check a user's role by hand. Ask the policy.
+
+| The route                                   | Wrap the handler in                                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Is open to everyone                         | `a.Optional`, where the user may be `nil`                                                                    |
+| Needs a signed-in user and nothing else     | `a.Require`, where the handler gets the user as a value                                                      |
+| Needs an action that depends on no resource | `a.Authorise(action, handler)`, where the handler gets a `*auth.User`                                        |
+| Needs an action on one resource             | `a.Optional`, load the row, then `a.IsAllowed(r, u, action, resource)` and `auth.Deny(w, u)` when it says no |
+| Filters a list by permission                | `check, err := a.Checker(r, u)` once, then `check(action, resource)` per row                                 |
+
+`auth.Deny` answers `401` to a visitor and `403` to a signed-in user. Answer `404` instead when the user may not even read the resource, so hidden things cannot be discovered.
+
+A check that guards a write must agree with the write. Get `check` before the transaction, lock the row inside `pgx.BeginFunc` with `SELECT ... FOR UPDATE`, call `check` on the locked row and return `auth.ErrDenied` when it refuses. Then answer the error with `auth.Fail(w, r, u, err, "Team not found")`, which maps a missing row to `404`, `ErrDenied` to `401` or `403` and anything else to `500`. The teams package does this for joining, leaving, kicking and updating.
+
+### Helpers every handler uses
+
+| Helper                                     | What it does                                              |
+| ------------------------------------------ | --------------------------------------------------------- |
+| `httpx.Decode(w, r, &body)`                | Reads a JSON body of up to 1 MiB, or answers `422` itself |
+| `httpx.PathID(w, r, "id")`                 | Parses a UUID path value, or answers `422` itself         |
+| `httpx.JSON(w, status, value)`             | Writes a JSON response                                    |
+| `httpx.Error(w, status, detail)`           | Writes `{"detail": "..."}`                                |
+| `httpx.InternalError(w, r, err)`           | Logs the error and answers `500` without revealing it     |
+| `database.IsNotFound`, `IsUniqueViolation` | Tell the common database errors apart                     |
+
+## Change the database
+
+A **migration** is a numbered SQL file that changes the database schema. The goose tool applies them in order, and the backend runs any that are new when it starts. The schema comes from the migrations in `internal/database/migrations`, and the queries live in `internal/database/queries`. sqlc turns both into the Go code in `internal/database/dbgen`, so you call a query as an ordinary Go function. The [Database page](../database/) lists every table and column. Call queries through `dbgen.New(q)`, where `q` is the pool or a `pgx.Tx`, and keep SQL out of Go strings. Use `pgx.BeginFunc` when several writes must succeed together.
+
+<Steps>
+
+1. Install sqlc, at the version the generated code was made with.
+
+    ```sh
+    go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+    ```
+
+2. If the schema changes, add a migration such as `internal/database/migrations/00003_description.sql`. It starts with `-- +goose Up` and has a `-- +goose Down` section. Migrations are built into the binary and run on startup.
+
+3. Add or edit queries in `internal/database/queries/*.sql`. Each one needs a `-- name: QueryName :one` comment, or `:many`, `:exec` or `:execrows`.
+
+4. Regenerate the Go code from `backend/`.
+
+    ```sh
+    sqlc generate
+    ```
+
+5. Commit the generated files together with the SQL change.
+
+</Steps>
+
+Nullable columns become pointers, and `uuid` columns use the standard library `uuid` package, as set in `sqlc.yaml`. For an optional parameter use `sqlc.narg('name')`, for example `COALESCE(sqlc.narg('name'), name)` for a partial update.
+
+### Sample data
+
+The four files in `seed/` fill a development database. They are for development only, and every seeded user shares the published password in `users.sql`. Run them from the repository root, in this order:
+
+```sh
+cat backend/seed/challenges.sql | docker compose exec -T database psql -U openctf -d openctf
+cat backend/seed/users.sql      | docker compose exec -T database psql -U openctf -d openctf
+cat backend/seed/teams.sql      | docker compose exec -T database psql -U openctf -d openctf
+cat backend/seed/solves.sql     | docker compose exec -T database psql -U openctf -d openctf
+```
+
+Each file runs in one transaction and skips what already exists, so running it again is safe.
+
+## Change who may do what
+
+The rules are JSON in `internal/policies/default.json`. The engine in `internal/policy` evaluates them, and `internal/auth` collects the attributes a check needs.
+
+A request is allowed when some statement allows it and no statement denies it. A statement lists the `subjects` it applies to, the `actions`, the `resources` (API paths) and optional `conditions`. Roles do not inherit, so a statement lists every role it covers. The default file has five policies: `system-deny`, `public`, `player`, `maintainer` and `admin`. [Roles and permissions](../../accounts/roles-and-permissions/) explains what they mean for each role.
+
+<Steps>
+
+1. Edit a statement in `default.json`, or add a new one to the right policy.
+
+2. If you need a new action, add it to `internal/policy/actions.go` first. The loader rejects any action that matches none of the known ones.
+
+3. Restart the backend. A missing or invalid file stops it at startup, and the loader also rejects unknown fields, effects, operators and condition keys, so a typo cannot silently turn a rule off.
+
+4. Add expectations to `internal/policy/default_policy_test.go`, which tests the default policy.
+
+</Steps>
+
+Every attribute that a deny statement reads must be set by the handler, because a condition on a missing attribute fails and the deny then does not apply.
+
+## Test it
+
+Run the tests from `backend/`. The leading `./` is required.
+
+```sh
+go test -p 4 ./...
+```
+
+The database tests start a PostgreSQL container with testcontainers, so Docker must be running. If it cannot be reached the tests fail instead of being skipped. `-p 4` limits how many packages start a container at the same time.
+
+<Aside>
+    Each package gets its own container and its tests share one database, so
+    give things unique names with `testdb.Unique()` and clean up whatever
+    changes global state.
+</Aside>
+
+Two helper packages do the setup. `internal/testutil/testdb` starts the container with `testdb.Run(m)` and creates users, teams, challenges and settings changes. `internal/testutil/testenv` builds the routes with the default policy, signs users in through the login route and sends requests as them.
+
+| Command                           | What it does                                                           |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| `go run ./tools/coverage`         | Runs every test and prints statement coverage per package and in total |
+| `go run ./tools/coverage -min 80` | Also exits with an error if the total is below 80 percent              |
+| `go run ./tools/coverage -html`   | Also writes `coverage.html` to browse uncovered lines                  |
+| `go vet ./...`                    | Checks the code for common mistakes                                    |
+
+The coverage tool leaves out the generated code, `cmd/`, `tools/` and the test helpers, and it stops without a report if a test fails.
+
+## Build the images
+
+```sh
+docker build --target development -t openctf-backend:dev .
+docker build --target production  -t openctf-backend .
+```

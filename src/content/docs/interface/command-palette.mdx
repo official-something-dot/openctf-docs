@@ -1,0 +1,74 @@
+---
+title: Command palette
+description: Jump to any challenge, team or page with Ctrl+K.
+sidebar:
+    order: 1
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+
+The command palette is a search box that opens over any page, and the fastest way around OpenCTF. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> (<kbd>⌘</kbd> + <kbd>K</kbd> on a Mac) to open it. It works while you are signed in.
+
+<Shot
+    name="command-palette"
+    alt="Command palette"
+    region={[339, 183, 874, 807]}
+    caption="Pages first, then challenges"
+/>
+
+## Search
+
+Type to filter the pages, challenges and teams. The search understands filters too: `unsolved crypto` offers to show the unsolved Crypto challenges, with how many match on the right.
+
+<Shot
+    name="command-palette-in-action"
+    alt="Searching the palette"
+    region={[339, 183, 874, 271]}
+/>
+
+## Keys
+
+| Key                                                    | Does                                                |
+| ------------------------------------------------------ | --------------------------------------------------- |
+| <kbd>↑</kbd> <kbd>↓</kbd>                              | Move through the results                            |
+| <kbd>Enter</kbd>                                       | Open the selected page, challenge or team           |
+| <kbd>Tab</kbd> or <kbd>→</kbd>                         | Open the actions for the selected challenge or team |
+| <kbd>Esc</kbd> or <kbd>Backspace</kbd> on an empty box | Go back one level, then close the palette           |
+
+Every shortcut, including the ones outside the palette, is on [Keyboard shortcuts](../keyboard-shortcuts/).
+
+## Actions on a challenge
+
+Press <kbd>Tab</kbd> on a challenge to open it, show who solved it, or list every challenge in its category or of its difficulty.
+
+<Shot
+    name="command-palette-challenge-actions"
+    alt="Challenge actions in the palette"
+    region={[339, 183, 874, 426]}
+/>
+
+## Actions on a team
+
+<kbd>Tab</kbd> on a team offers **Scout team**, which opens the [scouting
+view](../../teams/scout/). Admins also get **Rename team**, **Ban team** or
+**Unban team**, **Hide team** or **Show team**, and **Delete team**, which work
+like the buttons in [Moderate teams](../../teams/moderate/). Renaming asks for
+the new name first, and deleting asks you to confirm.
+
+<Tabs>
+    <TabItem label="Team actions">
+        <Shot
+            name="command-palette-team-actions"
+            alt="Team actions in the palette"
+            region={[339, 183, 874, 491]}
+        />
+    </TabItem>
+    <TabItem label="Rename">
+        <Shot
+            name="command-palette-rename-team"
+            alt="Renaming a team in the palette"
+            region={[339, 183, 874, 271]}
+        />
+    </TabItem>
+</Tabs>

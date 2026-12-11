@@ -1,0 +1,40 @@
+---
+title: Home and rules
+description: The landing page and the rules page.
+sidebar:
+    order: 2
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+
+The home page and the rules page are the first two pages players see. Both are built from what organisers enter on the Config tab.
+
+<Tabs>
+    <TabItem label="Home">
+        <Shot name="home" alt="Home page" region={[0, 70, 1552, 950]} />
+    </TabItem>
+    <TabItem label="Rules">
+        <Shot
+            name="rules"
+            alt="Rules page"
+            region={[236, 110, 1080, 560]}
+            caption="The start of the rules page"
+        />
+    </TabItem>
+</Tabs>
+
+## Home
+
+The home page is built from the [event settings](../../administration/event-settings/). It shows:
+
+- The event name and logo.
+- A time card that counts down to the start, then to the end, and shows **Ended** afterwards.
+- **Go to challenges** and **Scoreboard** buttons, or a register and sign-in button if you are signed out.
+- The team size limit.
+- The top teams, and your team with its rank, points and progress.
+- A preview of the rules.
+
+## Rules
+
+The rules page shows the text the admins wrote. Read it before you start solving. Each event writes its own rules, so what is on this page is what applies.

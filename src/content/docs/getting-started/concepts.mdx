@@ -1,0 +1,104 @@
+---
+title: Concepts
+description: The event, teams, flags and roles in one place, and how scores and ranks are worked out.
+sidebar:
+    order: 3
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+This page explains the model behind OpenCTF once. Each section links to the page that goes deeper.
+
+## The event and its phases
+
+An event has a name, a start time, an end time, a registration switch and a team size limit. Organisers set them in [Event settings](../../administration/event-settings/). A fresh install starts the event when the database is created, ends it seven days later, leaves registration open and allows teams of 5.
+
+The clock decides the phase, and the backend checks it on every request.
+
+| Phase       | When                                   |
+| ----------- | -------------------------------------- |
+| Not started | Before the start time                  |
+| Running     | From the start time until the end time |
+| Ended       | From the end time on                   |
+
+The challenges page shows the phase in its time card: **Starts in**, **Time left** and **Ended**. Here is what each phase allows.
+
+| Action                                        | Not started | Running | Ended       |
+| --------------------------------------------- | ----------- | ------- | ----------- |
+| Read challenges, files and solves as a player | No          | Yes     | Yes         |
+| Read challenges as a maintainer or admin      | Yes         | Yes     | Yes         |
+| Submit a flag (any role, and you need a team) | No          | Yes     | No          |
+| Create a team                                 | Yes         | Yes     | Yes         |
+| Join a team, leave a team or remove a member  | Yes         | Yes     | Admins only |
+| See the team list                             | Yes         | Yes     | Yes         |
+| See the scoreboard (needs an account)         | Yes         | Yes     | Yes         |
+
+Registration does not depend on the phase. It follows the registration switch in the settings.
+
+## Teams and players
+
+A player belongs to at most one team, and a player without a team cannot submit flags. See [Join or create a team](../../teams/join-or-create/).
+
+- **Creating.** A team name is 3 to 32 characters and unique regardless of case. The creator becomes the captain and the team gets an invite code.
+- **Joining.** A player in no team joins with an invite code. A team accepts a new member only while it has fewer members than the size limit.
+- **Captain.** The captain can rename the team, replace the invite code, which stops the old code working, remove members and hand the captaincy to another member. See [Captain tools](../../teams/captain/).
+- **Leaving.** A captain who still has teammates must hand over the captaincy first. When the last member leaves, the team is deleted.
+- **After the end.** Rosters freeze. Only admins can join, leave or remove members.
+- **Banned teams.** A banned team cannot submit flags, rename itself, replace its invite code, remove members, hand over the captaincy or leave, and nobody can join it. Its members can still open their team page. Only an admin lifts the ban.
+- **Hidden teams.** A hidden team is left out of the public team list, the team rankings and the recent solves. Its members keep using it, and admins still see it. See [Moderate teams](../../teams/moderate/).
+
+## Challenges, flags and solves
+
+A challenge hides a secret piece of text, the flag, often written like `CTF{...}`. Finding it proves the challenge is solved. Players see only visible challenges. A flag is submitted in a challenge popup or in the flag field above the list. The popup sends its challenge along. The field above the list checks the flag against every visible challenge. See [Solve challenges](../../challenges/solve-challenges/).
+
+- **Matching.** The flag you send, with spaces at the start and end removed, must equal one of the flags stored for the challenge exactly. Case matters, and a challenge can store more than one flag.
+- **A wrong flag** answers `Incorrect flag, try again.`
+- **A correct flag** records a solve for you and your team. Your player score goes up by the challenge's points.
+- **Once per team.** Each challenge counts once for a team. If you or a teammate send the flag again, the answer is still correct, but it adds no points and the page says `Already solved`.
+- **Live updates.** A counted solve is sent to the signed-in players who are online, which is what makes the solve toasts appear.
+- **Rate limit.** A player can send 10 flags a minute. The allowance refills steadily.
+
+## Scores and ranks
+
+- **Team score.** The points of every challenge the team has solved, added up.
+- **Player score.** The points of the solves the player made that counted for their team.
+- **Team rank.** One plus the number of visible teams with a higher score. Teams with the same score share a rank.
+- **Order.** Teams are listed by score, then by name. Players are listed by score, then by username. The code does not use solve time to break ties. Solve time only draws the score chart.
+- **Player leaderboard.** Banned players and members of hidden teams are left out.
+
+See [Scoreboard](../../scoreboard/) for how this looks on screen.
+
+## Roles
+
+| Role       | What it adds                                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| user       | Reads challenges, submits flags, joins and manages a team and changes their own password                                             |
+| maintainer | Reads challenges in every phase. The permissions also name challenge authoring, which is [not built yet](../../reference/roadmap/)   |
+| admin      | Opens the admin pages, moderates teams, changes the event settings and can still join, leave and remove members after the event ends |
+
+Organisers are the people who run an event. They sign in with an `admin` account. A signed-in user who is not an admin gets a page not found on the admin pages. See [Roles and permissions](../../accounts/roles-and-permissions/).
+
+## Where to go next
+
+<CardGrid>
+    <LinkCard
+        title="Roles and permissions"
+        description="Who may do what, and the rules that always apply."
+        href="../../accounts/roles-and-permissions/"
+    />
+    <LinkCard
+        title="Run your first event"
+        description="Set the name, dates and rules, then let players in."
+        href="../first-event/"
+    />
+    <LinkCard
+        title="Troubleshooting"
+        description="What common messages mean and what to do about them."
+        href="../../reference/troubleshooting/"
+    />
+    <LinkCard
+        title="API overview"
+        description="Everything above is available over a JSON API."
+        href="../../api/"
+    />
+</CardGrid>

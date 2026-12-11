@@ -1,0 +1,756 @@
+---
+title: Teams API
+description: Create and join teams, manage a team as its captain, read team and player profiles, and moderate teams as an admin.
+sidebar:
+    label: Teams
+    order: 4
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Endpoint from "../../../components/Endpoint.astro";
+
+Teams are what compete. Solves count for a team, and the scoreboard ranks teams. These routes let a player create or join a team, let the captain manage it, let anyone read public team and player data, and let admins moderate every team.
+
+A team has a **captain**, the player who runs it, and an **invite code** that other players use to join. [Concepts](../../getting-started/concepts/) explains both.
+
+Most routes need a session. Sign in once with `-c` to save the cookies, then send them with `-b` on every call. The examples below assume that jar is in `cookies.txt`. See [Authentication](../authentication/) for the sign-in routes.
+
+Replace the highlighted username and password with yours.
+
+```sh "player" "my-long-example-passphrase"
+curl -c cookies.txt -H 'Content-Type: application/json' \
+  -d '{"username":"player","password":"my-long-example-passphrase"}' \
+  http://localhost:8000/api/auth/login
+```
+
+Errors always have the shape `{"detail": "message"}`. A visitor who is refused gets `401`, and a signed-in user who is refused gets `403` with `Not allowed`. An id that is not a UUID gets `422`.
+
+## The team object
+
+Team routes return this shape. Some routes add fields, and those are listed with the route.
+
+```json
+{
+    "id": "b121fd9d-aab9-492c-81af-aca85a62ade5",
+    "name": "Segfault Society",
+    "captain_id": "22f796c9-b7c9-4a17-87e8-e7f03954a888",
+    "banned": false,
+    "hidden": false,
+    "member_count": 4,
+    "score": 3135,
+    "rank": 1
+}
+```
+
+| Field          | Type           | Meaning                                                                                                                                                                          |
+| -------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | UUID           | The team's id.                                                                                                                                                                   |
+| `name`         | string         | The team name, 3 to 32 characters, unique regardless of case.                                                                                                                    |
+| `captain_id`   | UUID or `null` | The captain. It is `null` when the captain's account was deleted.                                                                                                                |
+| `invite_code`  | string         | Only present for members of the team and on admin routes. It is never in public responses.                                                                                       |
+| `banned`       | boolean        | A banned team cannot submit flags or change its roster.                                                                                                                          |
+| `hidden`       | boolean        | A hidden team is left out of public lists and answers `404` on public routes.                                                                                                    |
+| `member_count` | integer        | How many players are on the team.                                                                                                                                                |
+| `score`        | integer        | The sum of the points of the challenges the team has solved.                                                                                                                     |
+| `rank`         | integer        | One plus the number of visible teams with a higher score, so tied teams share a rank. Hidden teams are not counted. Admin routes return `0` here because they do not compute it. |
+
+## Browse teams
+
+### List teams
+
+<Endpoint method="GET" path="/api/teams" who="Public" />
+
+Returns a page of visible teams, highest score first and then by name. Hidden teams are left out, and invite codes are never included. Use it for team pickers and public directories. The scoreboard routes are better for rankings and charts.
+
+**Request**
+
+| Parameter | Type    | Required | Rules                     |
+| --------- | ------- | -------- | ------------------------- |
+| `limit`   | integer | No       | 1 to 100. Defaults to 50. |
+| `offset`  | integer | No       | 0 or more. Defaults to 0. |
+
+**Response**
+
+An array of [team objects](#the-team-object) without `invite_code`.
+
+```json
+[
+    {
+        "id": "b121fd9d-aab9-492c-81af-aca85a62ade5",
+        "name": "Segfault Society",
+        "captain_id": "22f796c9-b7c9-4a17-87e8-e7f03954a888",
+        "banned": false,
+        "hidden": false,
+        "member_count": 4,
+        "score": 3135,
+        "rank": 1
+    }
+]
+```
+
+**Errors**
+
+| Status | When                                                                                                   |
+| ------ | ------------------------------------------------------------------------------------------------------ |
+| `400`  | `limit must be an integer between 1 and 100`, or `offset must be an integer between 0 and 2147483647`. |
+
+```sh
+curl 'http://localhost:8000/api/teams?limit=10&offset=0'
+```
+
+### Get a team
+
+<Endpoint method="GET" path="/api/teams/{id}" who="Public" />
+
+Returns one team's public profile, with its rank. Use it for a team page that anyone can open.
+
+**Response**
+
+A [team object](#the-team-object) without `invite_code`.
+
+**Errors**
+
+| Status | When                                                           |
+| ------ | -------------------------------------------------------------- |
+| `404`  | `Team not found`: the id does not exist or the team is hidden. |
+| `422`  | `Invalid id`.                                                  |
+
+<Aside type="note">
+    A hidden team answers `404` on this route even to its own members and to
+    admins. Members read their team with [Get my team](#get-my-team), and admins
+    use [Get a team as an admin](#get-a-team-as-an-admin).
+</Aside>
+
+Replace the highlighted id with a team id from the list teams response.
+
+```sh "b121fd9d-aab9-492c-81af-aca85a62ade5"
+curl http://localhost:8000/api/teams/b121fd9d-aab9-492c-81af-aca85a62ade5
+```
+
+### Get a team's activity
+
+<Endpoint method="GET" path="/api/teams/{id}/activity" who="Public" />
+
+Returns every solve the team has made, newest first. Each entry says who solved which challenge and when. Solves of hidden challenges are left out, and the list is not paginated.
+
+**Response**
+
+```json
+[
+    {
+        "challenge_id": "01c66a2b-99e2-467e-8927-c6c938017490",
+        "username": "segfault_3",
+        "challenge": "Heap Havoc",
+        "category": "pwn",
+        "points": 350,
+        "solved_at": "2026-12-07T21:46:33.094121Z"
+    }
+]
+```
+
+| Field          | Type      | Meaning                                 |
+| -------------- | --------- | --------------------------------------- |
+| `challenge_id` | UUID      | The challenge that was solved.          |
+| `username`     | string    | The team member who submitted the flag. |
+| `challenge`    | string    | The challenge title.                    |
+| `category`     | string    | The challenge category.                 |
+| `points`       | integer   | The points the challenge is worth.      |
+| `solved_at`    | timestamp | When the flag was accepted, in UTC.     |
+
+**Errors**
+
+| Status | When                                                           |
+| ------ | -------------------------------------------------------------- |
+| `404`  | `Team not found`: the id does not exist or the team is hidden. |
+| `422`  | `Invalid id`.                                                  |
+
+Replace the highlighted id with a team id from the list teams response.
+
+```sh "b121fd9d-aab9-492c-81af-aca85a62ade5"
+curl http://localhost:8000/api/teams/b121fd9d-aab9-492c-81af-aca85a62ade5/activity
+```
+
+### Get a team's progress
+
+<Endpoint method="GET" path="/api/teams/{id}/progress" who="Public" />
+
+Returns how many of the visible challenges the team has solved, in total and per category. It drives the progress bars on the team page.
+
+**Response**
+
+```json
+{
+    "total": 20,
+    "solved": 18,
+    "categories": [
+        { "category": "afk", "total": 1, "solved": 1 },
+        { "category": "beginner", "total": 1, "solved": 1 }
+    ]
+}
+```
+
+| Field        | Type    | Meaning                                                                                                  |
+| ------------ | ------- | -------------------------------------------------------------------------------------------------------- |
+| `total`      | integer | The number of visible challenges.                                                                        |
+| `solved`     | integer | How many of them the team has solved.                                                                    |
+| `categories` | array   | One entry per category, sorted by category name, with the visible `total` and the team's `solved` count. |
+
+**Errors**
+
+| Status | When                                                           |
+| ------ | -------------------------------------------------------------- |
+| `404`  | `Team not found`: the id does not exist or the team is hidden. |
+| `422`  | `Invalid id`.                                                  |
+
+Replace the highlighted id with a team id from the list teams response.
+
+```sh "b121fd9d-aab9-492c-81af-aca85a62ade5"
+curl http://localhost:8000/api/teams/b121fd9d-aab9-492c-81af-aca85a62ade5/progress
+```
+
+### Compare a team with yours
+
+<Endpoint method="GET" path="/api/teams/{id}/compare" who="Signed in" />
+
+Compares another team with the caller's team. It is what the scouting page shows: how each category stands, and which challenges the other team has solved that yours has not. A caller without a team still gets an answer, with every `us` count at `0`.
+
+**Response**
+
+```json
+{
+    "categories": [
+        { "category": "pwn", "total": 3, "them": 3, "us": 2 },
+        { "category": "web", "total": 3, "them": 3, "us": 1 }
+    ],
+    "missing": [
+        {
+            "id": "5f40ad61-f88b-43e5-be95-51af39b15a83",
+            "title": "SSRF Descent",
+            "category": "web",
+            "points": 400
+        }
+    ]
+}
+```
+
+| Field        | Type  | Meaning                                                                                                                                             |
+| ------------ | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `categories` | array | Every category with its visible `total`, how many the other team solved (`them`) and how many yours solved (`us`). Sorted by `them`, highest first. |
+| `missing`    | array | The challenges the other team solved and yours has not, as `id`, `title`, `category` and `points`. Sorted by points, highest first, then by title.  |
+
+**Errors**
+
+| Status | When                                                           |
+| ------ | -------------------------------------------------------------- |
+| `401`  | Not signed in.                                                 |
+| `404`  | `Team not found`: the id does not exist or the team is hidden. |
+| `422`  | `Invalid id`.                                                  |
+
+Replace the highlighted id with a team id from the list teams response.
+
+```sh "b121fd9d-aab9-492c-81af-aca85a62ade5"
+curl -b cookies.txt http://localhost:8000/api/teams/b121fd9d-aab9-492c-81af-aca85a62ade5/compare
+```
+
+### Get a player profile
+
+<Endpoint method="GET" path="/api/users/{id}" who="Signed in" />
+
+Returns a player's public profile with every challenge they solved, newest first. The player's team is left out when it is hidden. Solves of hidden challenges are left out.
+
+**Response**
+
+```json
+{
+    "id": "22f796c9-b7c9-4a17-87e8-e7f03954a888",
+    "username": "segfault_1",
+    "score": 825,
+    "team_id": "b121fd9d-aab9-492c-81af-aca85a62ade5",
+    "team": "Segfault Society",
+    "solves": [
+        {
+            "challenge_id": "663c1ef0-3340-412a-9b5d-e40ca3a2f668",
+            "challenge": "Forensics Fiend",
+            "category": "misc",
+            "points": 275,
+            "solved_at": "2026-12-07T17:12:07.094121Z"
+        }
+    ]
+}
+```
+
+| Field             | Type                    | Meaning                                                                                           |
+| ----------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
+| `id`, `username`  | UUID, string            | The player.                                                                                       |
+| `score`           | integer                 | The points of the player's own solves.                                                            |
+| `team_id`, `team` | UUID, string, or `null` | The player's team. Both are `null` when the player has no team or the team is hidden.             |
+| `solves`          | array                   | The player's solves, each with `challenge_id`, `challenge`, `category`, `points` and `solved_at`. |
+
+**Errors**
+
+| Status | When                                                             |
+| ------ | ---------------------------------------------------------------- |
+| `401`  | Not signed in.                                                   |
+| `404`  | `User not found`: the id does not exist or the player is banned. |
+| `422`  | `Invalid id`.                                                    |
+
+Replace the highlighted id with a player id.
+
+```sh "22f796c9-b7c9-4a17-87e8-e7f03954a888"
+curl -b cookies.txt http://localhost:8000/api/users/22f796c9-b7c9-4a17-87e8-e7f03954a888
+```
+
+## Your team
+
+### Create a team
+
+<Endpoint method="POST" path="/api/teams" who="Signed in, without a team" />
+
+Creates a team and makes the caller its captain and first member. The team gets a random invite code, which the captain reads with [Get my team](#get-my-team). Call it when a player has no team yet.
+
+**Request**
+
+| Field  | Type   | Required | Rules                                                                                                                                                                                   |
+| ------ | ------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name` | string | Yes      | 3 to 32 characters. It cannot start or end with a space or contain control or invisible characters. It must be unique regardless of case, so `Hackers` and `hackers` cannot both exist. |
+
+**Response**
+
+```json
+{ "id": "01a2531c-7458-709e-a24a-f1e562c647c2" }
+```
+
+**Errors**
+
+| Status | When                                                                        |
+| ------ | --------------------------------------------------------------------------- |
+| `400`  | `Team name must be 3-32 characters`.                                        |
+| `400`  | `Team name can't start or end with spaces or contain invisible characters`. |
+| `400`  | `Team name already taken`.                                                  |
+| `401`  | Not signed in.                                                              |
+| `403`  | The caller is already on a team, or is banned.                              |
+| `422`  | The body is not valid JSON.                                                 |
+
+Replace the highlighted name with your team's name.
+
+```sh "Test Team"
+curl -b cookies.txt -H 'Content-Type: application/json' \
+  -d '{"name":"Test Team"}' \
+  http://localhost:8000/api/teams
+```
+
+### Get my team
+
+<Endpoint method="GET" path="/api/teams/mine" who="Signed in, on a team" />
+
+Returns the caller's own team with its invite code, its members and a few fields for the team page. It works even when the team is hidden or banned.
+
+**Response**
+
+```json
+{
+    "id": "01a2531c-7458-709e-a24a-f1e562c647c2",
+    "name": "Test Team",
+    "captain_id": "01a252de-84c3-7fd8-ac9a-4a828bd0914a",
+    "invite_code": "7QHX2LMN4VRT6BKPWC3DJYSEFA",
+    "banned": false,
+    "hidden": false,
+    "member_count": 1,
+    "score": 1025,
+    "rank": 13,
+    "members": [
+        {
+            "id": "01a252de-84c3-7fd8-ac9a-4a828bd0914a",
+            "username": "player",
+            "score": 1025,
+            "solves": 5
+        }
+    ],
+    "is_captain": true,
+    "open_slots": 4,
+    "points_gap": -60
+}
+```
+
+On top of the [team object](#the-team-object), with `invite_code` included:
+
+| Field        | Type              | Meaning                                                                                                                                                                                                     |
+| ------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `members`    | array             | The players on the team, highest score first, then by username. Each has `id`, `username`, `score` (the player's own points) and `solves` (how many challenges they solved).                                |
+| `is_captain` | boolean           | Whether the caller is the captain.                                                                                                                                                                          |
+| `open_slots` | integer or `null` | How many more players fit under the team size limit. `null` when the team size is not limited.                                                                                                              |
+| `points_gap` | integer or `null` | The team's score minus the score of the visible team directly above it, so a negative number means it is behind. The first team is compared with the one below it. `null` when the team is hidden or alone. |
+
+**Errors**
+
+| Status | When                           |
+| ------ | ------------------------------ |
+| `401`  | Not signed in.                 |
+| `403`  | The caller is a banned player. |
+| `404`  | `You are not in a team`.       |
+
+```sh
+curl -b cookies.txt http://localhost:8000/api/teams/mine
+```
+
+### Update my team
+
+<Endpoint method="PATCH" path="/api/teams/mine" who="Captain" />
+
+Renames the team, replaces its invite code, or both. Replacing the code invalidates the old one at once, so use it when a code has leaked or a member left on bad terms. Fields left out are unchanged, and at least one is required.
+
+**Request**
+
+| Field               | Type    | Required | Rules                                              |
+| ------------------- | ------- | -------- | -------------------------------------------------- |
+| `name`              | string  | No       | The same rules as [Create a team](#create-a-team). |
+| `regenerate_invite` | boolean | No       | `true` creates a new random invite code.           |
+
+**Response**
+
+`{"ok": true}`. When `regenerate_invite` was `true` the response also carries the new code.
+
+```json
+{ "ok": true, "invite_code": "M3WJ6RDK5ZPTX2HNYCB7QVSELA" }
+```
+
+**Errors**
+
+| Status | When                                                                                    |
+| ------ | --------------------------------------------------------------------------------------- |
+| `400`  | `You are not in a team`.                                                                |
+| `400`  | The two name errors from [Create a team](#create-a-team), or `Team name already taken`. |
+| `400`  | `Nothing to update`: neither field was sent.                                            |
+| `401`  | Not signed in.                                                                          |
+| `403`  | The caller is not the captain, or the team is banned.                                   |
+| `422`  | The body is not valid JSON.                                                             |
+
+This example replaces the invite code. To rename the team instead, send `{"name":"New name"}`.
+
+```sh
+curl -b cookies.txt -X PATCH -H 'Content-Type: application/json' \
+  -d '{"regenerate_invite":true}' \
+  http://localhost:8000/api/teams/mine
+```
+
+### Join a team
+
+<Endpoint
+    method="POST"
+    path="/api/teams/join"
+    who="Signed in, without a team"
+/>
+
+Joins the team that owns an invite code. Call it with the code a captain shared.
+
+**Request**
+
+| Field         | Type   | Required | Rules                           |
+| ------------- | ------ | -------- | ------------------------------- |
+| `invite_code` | string | Yes      | The team's current invite code. |
+
+**Response**
+
+```json
+{ "ok": true }
+```
+
+**Errors**
+
+| Status | When                                                                                                               |
+| ------ | ------------------------------------------------------------------------------------------------------------------ |
+| `400`  | `You are already in a team`.                                                                                       |
+| `401`  | Not signed in.                                                                                                     |
+| `403`  | The team is full, the team is banned, the caller is banned, or the event has ended and the caller is not an admin. |
+| `404`  | `Invalid invite code`.                                                                                             |
+| `422`  | The body is not valid JSON.                                                                                        |
+
+<Aside type="note">
+    A full team answers `403` and not a specific message. The team size limit is
+    an event setting, see [Event
+    settings](../../administration/event-settings/).
+</Aside>
+
+Replace the highlighted code with the invite code a teammate shares.
+
+```sh "7QHX2LMN4VRT6BKPWC3DJYSEFA"
+curl -b cookies.txt -H 'Content-Type: application/json' \
+  -d '{"invite_code":"7QHX2LMN4VRT6BKPWC3DJYSEFA"}' \
+  http://localhost:8000/api/teams/join
+```
+
+### Leave my team
+
+<Endpoint
+    method="POST"
+    path="/api/teams/mine/leave"
+    who="Signed in, on a team"
+/>
+
+Removes the caller from their team. When the last member leaves, the empty team is deleted. A captain who still has teammates must hand over the captaincy first, with [Transfer the captaincy](#transfer-the-captaincy).
+
+**Response**
+
+```json
+{ "ok": true }
+```
+
+**Errors**
+
+| Status | When                                                                                                                               |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `You are not in a team`.                                                                                                           |
+| `401`  | Not signed in.                                                                                                                     |
+| `403`  | The caller is the captain of a team with other members, the team is banned, or the event has ended and the caller is not an admin. |
+
+```sh
+curl -b cookies.txt -X POST http://localhost:8000/api/teams/mine/leave
+```
+
+### Remove a member
+
+<Endpoint method="DELETE" path="/api/teams/mine/members/{uid}" who="Captain" />
+
+Removes a member from the captain's team. The captain cannot remove themselves here, they use [Leave my team](#leave-my-team).
+
+**Request**
+
+| Parameter | Type | Required | Rules                           |
+| --------- | ---- | -------- | ------------------------------- |
+| `uid`     | UUID | Yes      | The id of the member to remove. |
+
+**Response**
+
+```json
+{ "ok": true }
+```
+
+**Errors**
+
+| Status | When                                                                                                      |
+| ------ | --------------------------------------------------------------------------------------------------------- |
+| `400`  | `You are not in a team`, or `Use leave to leave your own team`.                                           |
+| `401`  | Not signed in.                                                                                            |
+| `403`  | The caller is not the captain, the team is banned, or the event has ended and the caller is not an admin. |
+| `404`  | `Member not found`: that player is not on the caller's team.                                              |
+| `422`  | `Invalid uid`.                                                                                            |
+
+Replace the highlighted id with the id of the member to remove, from the my team response.
+
+```sh "5c1d7e9a-3b42-4f0e-9a68-2d4f8b0c7e13"
+curl -b cookies.txt -X DELETE http://localhost:8000/api/teams/mine/members/5c1d7e9a-3b42-4f0e-9a68-2d4f8b0c7e13
+```
+
+### Transfer the captaincy
+
+<Endpoint method="PUT" path="/api/teams/mine/captain" who="Captain" />
+
+Makes another member of the team the captain. The caller loses the captain rights at once.
+
+**Request**
+
+| Field     | Type | Required | Rules                          |
+| --------- | ---- | -------- | ------------------------------ |
+| `user_id` | UUID | Yes      | A member of the caller's team. |
+
+**Response**
+
+```json
+{ "ok": true }
+```
+
+**Errors**
+
+| Status | When                                                       |
+| ------ | ---------------------------------------------------------- |
+| `400`  | `You are not in a team`.                                   |
+| `401`  | Not signed in.                                             |
+| `403`  | The caller is not the captain, or the team is banned.      |
+| `404`  | `Member not found`: `user_id` is not on the caller's team. |
+| `422`  | The body is not valid JSON.                                |
+
+Replace the highlighted id with the id of the member who should become captain.
+
+```sh "5c1d7e9a-3b42-4f0e-9a68-2d4f8b0c7e13"
+curl -b cookies.txt -X PUT -H 'Content-Type: application/json' \
+  -d '{"user_id":"5c1d7e9a-3b42-4f0e-9a68-2d4f8b0c7e13"}' \
+  http://localhost:8000/api/teams/mine/captain
+```
+
+## Admin routes
+
+These routes work on any team, including hidden and banned ones. They need an admin account. A visitor gets `401` and any other signed-in user gets `403`. Admin responses carry the invite code and always show `rank` as `0`.
+
+### List teams as an admin
+
+<Endpoint method="GET" path="/api/admin/teams" who="Admin" />
+
+Returns a page of every team, highest score first and then by name, with invite codes. It backs the admin teams page and can search and filter.
+
+**Request**
+
+| Parameter | Type    | Required | Rules                                                                                                                                            |
+| --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `limit`   | integer | No       | 1 to 100. Defaults to 50.                                                                                                                        |
+| `offset`  | integer | No       | 0 or more. Defaults to 0.                                                                                                                        |
+| `q`       | string  | No       | Keeps the teams whose name contains this text, ignoring case. Surrounding spaces are trimmed.                                                    |
+| `status`  | string  | No       | `visible` (neither hidden nor banned), `hidden`, `banned` or `all`. Defaults to all. Any other value matches nothing and returns an empty array. |
+
+**Response**
+
+An array of [team objects](#the-team-object) with `invite_code` and `rank` set to `0`.
+
+```json
+[
+    {
+        "id": "eefbdb7e-2081-44b8-ab4b-21d21d5cd008",
+        "name": "Hack the Planet",
+        "captain_id": "3d407fb0-80a3-413b-8872-2d8c8cd4e235",
+        "invite_code": "7QHX2LMN4VRT6BKPWC3DJYSEFA",
+        "banned": true,
+        "hidden": false,
+        "member_count": 2,
+        "score": 1710,
+        "rank": 0
+    }
+]
+```
+
+**Errors**
+
+| Status       | When                                                                 |
+| ------------ | -------------------------------------------------------------------- |
+| `400`        | The same `limit` and `offset` messages as [List teams](#list-teams). |
+| `401`, `403` | Not signed in, or not an admin.                                      |
+
+```sh
+curl -b cookies.txt 'http://localhost:8000/api/admin/teams?status=banned&q=hack'
+```
+
+### Get a team as an admin
+
+<Endpoint method="GET" path="/api/admin/teams/{id}" who="Admin" />
+
+Returns one team, hidden or not, with its invite code. It does not list the members, and `rank` is `0`.
+
+**Response**
+
+A [team object](#the-team-object) with `invite_code`.
+
+**Errors**
+
+| Status       | When                            |
+| ------------ | ------------------------------- |
+| `401`, `403` | Not signed in, or not an admin. |
+| `404`        | `Team not found`.               |
+| `422`        | `Invalid id`.                   |
+
+Replace the highlighted id with a team id from the admin team list.
+
+```sh "eefbdb7e-2081-44b8-ab4b-21d21d5cd008"
+curl -b cookies.txt http://localhost:8000/api/admin/teams/eefbdb7e-2081-44b8-ab4b-21d21d5cd008
+```
+
+### Update a team as an admin
+
+<Endpoint method="PATCH" path="/api/admin/teams/{id}" who="Admin" />
+
+Renames, bans or unbans, hides or shows, and changes the captain of any team in one call. Fields left out are unchanged, and at least one is required. Banning and changing the captain need their own permissions on top of updating a team, and the default policy gives all three to admins only.
+
+**Request**
+
+| Field        | Type    | Required | Rules                                                                             |
+| ------------ | ------- | -------- | --------------------------------------------------------------------------------- |
+| `name`       | string  | No       | The same rules as [Create a team](#create-a-team).                                |
+| `banned`     | boolean | No       | `true` bans the team and `false` lifts the ban. Needs the ban permission.         |
+| `hidden`     | boolean | No       | `true` hides the team from public lists and `false` shows it again.               |
+| `captain_id` | UUID    | No       | The new captain, who must be a member of the team. Needs the transfer permission. |
+
+**Response**
+
+```json
+{ "ok": true }
+```
+
+**Errors**
+
+| Status       | When                                                                                    |
+| ------------ | --------------------------------------------------------------------------------------- |
+| `400`        | `Nothing to update`: no field was sent.                                                 |
+| `400`        | The two name errors from [Create a team](#create-a-team), or `Team name already taken`. |
+| `400`        | `The new captain must be a member of the team`.                                         |
+| `401`, `403` | Not signed in, or not allowed to make this change.                                      |
+| `404`        | `Team not found`.                                                                       |
+| `422`        | `Invalid id`, or the body is not valid JSON.                                            |
+
+Replace the highlighted id with the id of the team to ban.
+
+```sh "b121fd9d-aab9-492c-81af-aca85a62ade5"
+curl -b cookies.txt -X PATCH -H 'Content-Type: application/json' \
+  -d '{"banned":true}' \
+  http://localhost:8000/api/admin/teams/b121fd9d-aab9-492c-81af-aca85a62ade5
+```
+
+### Delete a team
+
+<Endpoint method="DELETE" path="/api/admin/teams/{id}" who="Admin" />
+
+Deletes a team. Its members stay as players and are left without a team, so they can create or join another one.
+
+**Response**
+
+```json
+{ "ok": true }
+```
+
+**Errors**
+
+| Status       | When                            |
+| ------------ | ------------------------------- |
+| `401`, `403` | Not signed in, or not an admin. |
+| `404`        | `Team not found`.               |
+| `422`        | `Invalid id`.                   |
+
+Replace the highlighted id with the id of the team to delete.
+
+```sh "eefbdb7e-2081-44b8-ab4b-21d21d5cd008"
+curl -b cookies.txt -X DELETE http://localhost:8000/api/admin/teams/eefbdb7e-2081-44b8-ab4b-21d21d5cd008
+```
+
+### Remove a member as an admin
+
+<Endpoint
+    method="DELETE"
+    path="/api/admin/teams/{id}/members/{uid}"
+    who="Admin"
+/>
+
+Removes a player from any team. Two side effects follow. When the last member is removed the empty team is deleted. When the captain is removed, the remaining member with the oldest account becomes captain. The roster freeze after the event ends does not apply to admins.
+
+**Response**
+
+```json
+{ "ok": true }
+```
+
+**Errors**
+
+| Status       | When                                                                         |
+| ------------ | ---------------------------------------------------------------------------- |
+| `401`, `403` | Not signed in, or not an admin.                                              |
+| `404`        | `Team not found`, or `Member not found` when that player is not on the team. |
+| `422`        | `Invalid id` or `Invalid uid`.                                               |
+
+Replace the highlighted ids with the team id and the id of the member to remove.
+
+```sh "eefbdb7e-2081-44b8-ab4b-21d21d5cd008" "9a7e3c52-1d0b-4f86-b2a4-6c5d8e1f0a37"
+curl -b cookies.txt -X DELETE http://localhost:8000/api/admin/teams/eefbdb7e-2081-44b8-ab4b-21d21d5cd008/members/9a7e3c52-1d0b-4f86-b2a4-6c5d8e1f0a37
+```
+
+## See also
+
+- [Authentication](../authentication/) for signing in and the session cookies.
+- [Challenges](../challenges/) for the solves that make up a team's score.
+- [Scoreboard](../scoreboard/) for rankings, the score chart and the live feed.
+- [Teams guide](../../teams/) for the same features as a player sees them.
+- [Moderate teams](../../teams/moderate/) and [Administration](../../administration/) for the admin side.

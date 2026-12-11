@@ -1,0 +1,208 @@
+---
+title: Frontend
+description: Run the SvelteKit app, add pages and API calls, follow the styling rules and run the browser tests.
+sidebar:
+    order: 1
+---
+
+import { Aside, Steps, FileTree } from "@astrojs/starlight/components";
+
+The frontend is a SvelteKit app written in TypeScript with Svelte 5 and Tailwind v4. It renders in the browser and talks to the backend through a small proxy.
+
+## Run it
+
+Start everything from the repository root:
+
+```sh
+docker compose up
+```
+
+The frontend is at http://localhost:4000 and runs `npm run dev` inside its container. The source is mounted, so a saved change reloads the page. There is no separate dev command, because the checks below also run inside that container.
+
+The proxy sends `/api/*` to the address in `BACKEND_URL`, which compose sets to `http://backend:8000`.
+
+Sign in as `admin` with the password from `.env.dev` to see the admin pages. The browser tests need a player who is in a team, so set `OCTF_USER` and `OCTF_PASS` in `.env.dev` and create or join a team with that player once.
+
+## How the code is organised
+
+<FileTree>
+
+- frontend/
+    - src/
+        - routes/ one folder per page
+            - +layout.svelte the nav, the Ctrl+K palette, live updates and solve toasts
+            - admin/ the admin pages and their tab bar
+            - api/ the proxy to the backend
+        - lib/
+            - api/ one function per endpoint, and the load helpers
+            - challenges/ filters, search and categories
+            - palette/ what Ctrl+K lists
+            - scoreboard/ the projector view's saved layout
+            - config/ the config page's helpers and the themes
+            - components/ page pieces, grouped by page
+            - components/ui/ small shared pieces such as Avatar
+            - ui/ small browser helpers, such as the skeleton snapshot and scroll fade
+            - types.ts the shapes the backend returns
+            - utils.ts formatting helpers
+        - styles/ global.css and the themes
+    - tests/ Playwright tests
+
+</FileTree>
+
+Imports use aliases that `package.json` maps to folders.
+
+| Alias         | Folder               |
+| ------------- | -------------------- |
+| `#components` | `src/lib/components` |
+| `#library`    | `src/lib`            |
+| `#assets`     | `src/lib/assets`     |
+| `#styles`     | `src/styles`         |
+
+## How pages get their data
+
+Each page has a `+page.svelte` for the markup and a `+page.ts` with a load function. A page waits for its load function before it shows.
+
+The helpers in `src/lib/api/load.ts` cover the common cases.
+
+| Helper                      | What it does                                                        |
+| --------------------------- | ------------------------------------------------------------------- |
+| `requireUser(event)`        | Sends signed-out visitors to the login page and returns the user    |
+| `requireGuest(event)`       | Sends signed-in visitors away, for login and register               |
+| `required(call)`            | Awaits an API call and turns a failure into the page's error        |
+| `optional(call)`            | Like `required`, but a `404` gives `null`                           |
+| `tolerated(call, fallback)` | Gives `{ value, error }` so a page can still show when a call fails |
+
+`src/lib/api/api.ts` has one line per endpoint, and `src/lib/types.ts` has the shapes the backend returns. A failed call throws an `ApiError` with the status. The backend sets `HttpOnly` cookies, so page scripts never see the tokens. A session lasts 15 minutes, and on a `401` the client refreshes it once and repeats the request.
+
+If a move to another page takes longer than 100 ms, a skeleton of that page shows until the data arrives. The skeleton is a copy of the page's markup, saved when you leave it, so a card you add shows up in it the next time you visit.
+
+The layout keeps one connection to `/api/live`. Each solve shows a toast and reloads the current page's data. A filter or search on the same page does not show the skeleton.
+
+## Add a page
+
+The steps add a page called `/about`.
+
+<Steps>
+
+1. Create `src/routes/about/+page.svelte` with the markup.
+
+    ```svelte
+    <script lang="ts">
+        import type { PageProps } from "./$types";
+
+        let { data }: PageProps = $props();
+    </script>
+
+    <svelte:head><title>About | OpenCTF</title></svelte:head>
+
+    <div class="min-h-page mt-nav bg-raised text-text">
+        <div class="card p-6">Hello {data.user.username}</div>
+    </div>
+    ```
+
+2. Create `src/routes/about/+page.ts` with the load function.
+
+    ```ts
+    import { requireUser } from "#library/api/load.js";
+    import type { PageLoad } from "./$types";
+
+    export const load: PageLoad = async (event) => {
+        const { user } = await requireUser(event);
+        return { user };
+    };
+    ```
+
+3. To call the backend, add one line to `src/lib/api/api.ts` and the shape it returns to `src/lib/types.ts`, then call it from the load function.
+
+    ```ts
+    export const myTeam = () => get<MyTeam>("/teams/mine");
+    ```
+
+4. To put the page in the nav, add it to `MAIN_LINKS` in `src/lib/components/layout/Nav.svelte`. To make it findable with Ctrl+K, add it to `PAGES` in `src/lib/palette/palette.ts`.
+
+5. Add the path to `PAGES` in `tests/layout.spec.ts`, so the layout tests open it at every screen size.
+
+</Steps>
+
+### An admin page
+
+Create the page under `src/routes/admin/`, for example `src/routes/admin/example/+page.svelte`. Then add one line to `SECTIONS` in `src/routes/admin/+layout.svelte` for the tab bar, and one to `ADMIN_PAGES` in `src/lib/palette/palette.ts`. Admins get an **Admin** link in the nav, and other users get a 404 on these pages.
+
+## Styling
+
+Tailwind classes go inline on the element. The shared classes live in `src/styles/global.css`, and the colours, spacing and radii are tokens set in its `@theme` blocks.
+
+| Use                               | Class or token                                                     |
+| --------------------------------- | ------------------------------------------------------------------ |
+| A surface                         | `card`, which is a filled card with no outline border              |
+| Page width                        | `page` for content pages, `max-w-3xl mx-auto` for reading pages    |
+| A button                          | `btn-primary` or `btn-secondary`, `btn-sm` or `btn-xs` for smaller |
+| An icon button                    | `icon-btn`                                                         |
+| A field, a pill, a list row       | `field`, `pill`, `list-row`                                        |
+| Spacing                           | `gap-tight` (8px), `p-base` (16px), `mt-section` (32px)            |
+| Text greys, faintest to strongest | `text-faint`, `text-dim`, `text-soft`, `text-strong`               |
+| A tight nested corner             | `rounded-inset`                                                    |
+
+Buttons set their own height and side padding, so do not add `h-` or `px-` to one. Icons come from `lucide-svelte`. Take colours from the theme tokens, such as `text-soft` and `bg-accent`, never raw values.
+
+### Themes
+
+A theme is a CSS file in `src/styles/themes/` that sets the same variables under `[data-theme="<id>"]`. `betauia.css` is the default and `openctf.css` is the second. `special.css` holds the colours that every theme shares, such as the points and flag feedback colours.
+
+A theme sets three surfaces (`--background-color`, `--raised-color`, `--elevated-color`), the text colours, `--accent-color`, `--accent-dark` for the primary button and `--border-subtle`. Colours are written in OKLCH.
+
+An admin picks the theme for the whole site. To add one:
+
+<Steps>
+
+1. Add the CSS file in `src/styles/themes/` and import it in `src/styles/global.css`.
+
+2. Add its id to `Themes` in `backend/internal/settings/store.go`.
+
+3. Add the id to `ThemeId` in `src/lib/types.ts` and an entry to `THEMES` in `src/lib/config/themes.ts`. The swatches there are hex copies of the theme colours, kept in step by hand.
+
+4. Add a logo as `src/lib/assets/<id>.svg` and register it in `ThemeLogo.svelte`.
+
+</Steps>
+
+## Check and format
+
+Both commands run inside the frontend container, from the repository root.
+
+```sh
+docker compose exec frontend npx svelte-check --tsconfig ./tsconfig.json
+docker compose exec frontend npx prettier --write src
+```
+
+The first is the type check and the second formats the code.
+
+## Test it
+
+The browser tests are Playwright tests in `tests/`. They run in Playwright's official image, so no local browsers are needed. Run them from `frontend/`. The command passes `OCTF_USER` and `OCTF_PASS` through from your shell, so set them first with the values from `.env.dev`: `export OCTF_USER=player` and `export OCTF_PASS=...` in bash or zsh, or `set -x OCTF_USER player` and `set -x OCTF_PASS ...` in fish.
+
+```sh
+docker run --rm --network host -e OCTF_USER -e OCTF_PASS \
+  -v "$PWD":/app -w /app \
+  mcr.microsoft.com/playwright:v1.65.1-noble \
+  npx playwright test
+```
+
+Add a project filter or a name to run less. For example, end the command with `npx playwright test layout --project=chromium` for the layout tests only, or `npx playwright test flows public` for the click-through tests. The report of the last run is `frontend/playwright-report/index.html`, and a failed test keeps a screenshot and a trace in `test-results/`.
+
+| Spec              | What it covers                                                                   |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `layout.spec.ts`  | Every page at many screen sizes, with no overflow and no page errors             |
+| `flows.spec.ts`   | The challenge popup, filters, Ctrl+K and the nav                                 |
+| `pages.spec.ts`   | The account form, team pages, scoreboard, the 404 page and the loading skeletons |
+| `forms.spec.ts`   | The register form and its limits                                                 |
+| `session.spec.ts` | Signing in, going back to the page you came from and logging out                 |
+| `public.spec.ts`  | What signed-out visitors see                                                     |
+| `palette.spec.ts` | The command palette                                                              |
+| `ui.spec.ts`      | The shared look, such as surfaces, scroll fade, buttons and empty states         |
+| `admin.spec.ts`   | The admin sections, when `OCTF_ADMIN_PASS` is set                                |
+| `visual.spec.ts`  | Pages compared with saved pictures                                               |
+
+<Aside>
+    The admin tests are skipped unless you set `OCTF_ADMIN_PASS`, and also
+    `OCTF_ADMIN_USER` if the admin's username is not `admin`.
+</Aside>

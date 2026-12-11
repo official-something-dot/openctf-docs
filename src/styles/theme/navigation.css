@@ -1,0 +1,54 @@
+.sidebar-pane {
+    border: none;
+    background-color: var(--background-color);
+}
+
+.sidebar-content {
+    padding-block: 1rem 2rem;
+}
+
+.right-sidebar {
+    border-inline-start: none;
+}
+
+.right-sidebar-panel .sl-container {
+    padding: 1rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--elevated-color);
+    box-shadow: var(--sl-shadow-sm);
+}
+
+.right-sidebar-panel h2 {
+    margin-bottom: 0.5rem;
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--strong);
+}
+
+.right-sidebar-panel ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.right-sidebar-panel a {
+    border-radius: var(--radius-pill);
+    padding-block: 0.25rem;
+    padding-inline-end: 0.5rem;
+    font-size: 0.8125rem;
+    letter-spacing: 0.03em;
+    color: var(--dim);
+    transition: var(--fade);
+}
+
+.right-sidebar-panel a:hover {
+    color: var(--strong);
+    background-color: var(--wash-4);
+}
+
+.right-sidebar-panel a[aria-current="true"] {
+    color: var(--text-color);
+    background-color: var(--accent-20);
+}

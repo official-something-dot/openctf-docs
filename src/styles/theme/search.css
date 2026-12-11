@@ -1,0 +1,34 @@
+#starlight__search {
+    --pagefind-ui-background: var(--background-color);
+    --pagefind-ui-border-width: 0px;
+    --pagefind-ui-border-radius: var(--radius-md);
+    --pagefind-ui-tag: var(--wash-10);
+}
+
+#starlight__search .pagefind-ui__search-input {
+    background-color: var(--background-color);
+    border-radius: var(--radius-md);
+}
+
+#starlight__search input:focus {
+    outline: 1px solid var(--accent-60);
+}
+
+#starlight__search
+    .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)),
+#starlight__search .pagefind-ui__result-nested,
+#starlight__search .pagefind-ui__result-tags {
+    background-color: var(--background-color);
+}
+
+#starlight__search
+    .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)):hover,
+#starlight__search
+    .pagefind-ui__result-title:not(
+        :where(.pagefind-ui__result-nested *)
+    ):focus-within,
+#starlight__search .pagefind-ui__result-nested:hover,
+#starlight__search .pagefind-ui__result-nested:focus-within {
+    outline: none;
+    background-color: var(--accent-20);
+}

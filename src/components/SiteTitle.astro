@@ -1,0 +1,18 @@
+---
+import Logo from './Logo.astro';
+
+const { siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a href={siteTitleHref} class="site-title sl-flex" aria-label="OpenCTF Docs">
+	<Logo />
+	<span class="pipe" aria-hidden="true">|</span>
+	<span translate="no">Docs</span>
+</a>
+
+<style>
+	.pipe {
+		color: var(--faint);
+		font-weight: 400;
+	}
+</style>

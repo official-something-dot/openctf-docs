@@ -1,0 +1,51 @@
+---
+title: Roles and permissions
+description: Roles, and how the policy file decides who may do what.
+sidebar:
+    order: 1
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+OpenCTF checks every request against a policy, a list of rules kept in the JSON file `backend/internal/policies/default.json`. The backend loads it at startup. Each thing you can do has a name, called an action, such as `team:update` for changing a team. The policy says which roles may do which actions, and under which conditions.
+
+## Roles
+
+| Role                    | Can                                                                                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visitor (not signed in) | Read public team and user information, and register                                                                                                                     |
+| `user`                  | Sign in, read challenges and solves, submit flags, create or join a team and manage their own account                                                                   |
+| `maintainer`            | Everything a user can, plus read every challenge and its secrets at any time. The policy also grants challenge creating and editing, but those routes are not built yet |
+| `admin`                 | Everything a maintainer can, plus moderate teams and change the event settings. Only admins can open the admin pages                                                    |
+
+Roles do not inherit in the policy file, so each statement lists every role it applies to.
+
+## How a check works
+
+A request is allowed when some rule allows it and no rule denies it. Each rule is called a statement. A statement matches on who is asking, which action it is and which resource it touches (the thing being acted on, such as a team or a challenge), plus optional conditions such as whether the caller is the team captain or what phase the event is in.
+
+A refused request is answered with `401` when you are not signed in and `403` when you are signed in but not allowed.
+
+## Event phase
+
+The event's start and end time act as conditions in the policy. Players cannot read challenges before the start, and they can submit flags only while the event is running. After the end, joining, leaving and removing members are refused, except for admins. [Concepts](../../getting-started/concepts/#the-event-and-its-phases) has the full table.
+
+## Rules that always apply
+
+| Rule                  | Denies                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| Banned user           | Every action except reading public team and user information                        |
+| Banned team           | Submitting flags, and updating, kicking, transferring, leaving or deleting the team |
+| Joining a banned team | Anyone joining that team, whatever their role                                       |
+| Changing yourself     | Setting your own role, or banning or deleting yourself                              |
+| Last admin            | Demoting, banning or deleting the only admin                                        |
+| Captain leaving       | A captain with other members must transfer the captaincy first                      |
+
+## Change a rule
+
+Edit the JSON, point `POLICY_FILE` at it if it lives elsewhere, and restart the backend. [Contributing](../../contributing/backend/) shows how to edit the policy and test it.
+
+<Aside>
+    The backend refuses to start if the policy file has an unknown field,
+    effect, operator or action, so a typo cannot silently turn a rule off.
+</Aside>

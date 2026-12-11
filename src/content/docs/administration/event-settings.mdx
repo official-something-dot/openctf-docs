@@ -1,0 +1,56 @@
+---
+title: Event settings
+description: The name, dates, team size, registration, rules and theme.
+sidebar:
+    order: 1
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+
+The **Config** tab holds every setting for the event. The form is on the left, and a live preview of the home and rules pages sits next to it. Press **Save changes** to apply, or **Discard** to put back what was saved.
+
+<Shot
+    name="admin-config"
+    alt="Admin settings page"
+    region={[24, 176, 620, 740]}
+    caption="General, Rules and Appearance"
+/>
+
+## General
+
+| Setting       | Rule                    | Default                            |
+| ------------- | ----------------------- | ---------------------------------- |
+| CTF name      | 1 to 64 characters      | `OpenCTF`                          |
+| Starts        | Must be before the end  | When the database was created      |
+| Ends          | Must be after the start | Seven days after the default start |
+| Max team size | At least 1              | 5                                  |
+| Registration  | Open or closed          | Open                               |
+
+The **CTF name** is your event's name, shown on the home page. **Max team size** limits how many players a team can hold. The start and end decide what players can do, see [what the event window does](../../getting-started/first-event/#what-the-event-window-does). While **Registration** is closed, signing up answers "Registration is closed". Accounts that already exist are not affected.
+
+## Rules
+
+The text shown on the Rules page and as a preview on the home page. It is plain text, and line breaks and indentation are kept.
+
+## Appearance
+
+Pick a theme for the whole site.
+
+<Shot
+    name="admin-config-appearance"
+    alt="Appearance settings"
+    region={[30, 740, 610, 300]}
+    caption="The selected theme is outlined"
+/>
+
+| Theme                | Look                     |
+| -------------------- | ------------------------ |
+| BETA UiA (`betauia`) | Blue accent. The default |
+| OpenCTF (`openctf`)  | Violet accent            |
+
+<Aside type="caution" title="Saved in memory">
+    The rules and the theme are held in the backend's memory, so both reset when
+    it restarts. Set `THEME` in the backend environment to choose the theme it
+    starts with.
+</Aside>

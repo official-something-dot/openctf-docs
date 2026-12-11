@@ -1,0 +1,29 @@
+---
+title: Interface
+description: The pages and shortcuts that every player and admin sees.
+sidebar:
+    label: Overview
+    order: 0
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+OpenCTF has a small set of pages linked from the navbar, plus a command palette and keyboard shortcuts for moving around quickly.
+
+<CardGrid>
+    <LinkCard
+        title="Command palette"
+        description="Jump to any challenge, team or page with Ctrl+K."
+        href="./command-palette/"
+    />
+    <LinkCard
+        title="Home and rules"
+        description="The landing page and the rules page, built from the event settings."
+        href="./home-and-rules/"
+    />
+    <LinkCard
+        title="Keyboard shortcuts"
+        description="Every key that works in the app and on this site."
+        href="./keyboard-shortcuts/"
+    />
+</CardGrid>

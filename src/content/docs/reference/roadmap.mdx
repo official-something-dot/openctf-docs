@@ -1,0 +1,43 @@
+---
+title: Not built yet
+description: Features that are planned but not available today.
+sidebar:
+    order: 3
+---
+
+import { Card, CardGrid, Aside } from "@astrojs/starlight/components";
+
+OpenCTF is under active development. These features are planned and not available today, so you may run into their gaps.
+
+<CardGrid>
+    <Card title="Challenge authoring" icon="pencil">
+        Creating, editing and deleting challenges and uploading their files.
+        Challenges come from the database today.
+    </Card>
+    <Card title="Container instances" icon="laptop">
+        A running container per team for challenges that need a service. The
+        Status tab in the admin area is a placeholder until the backend has
+        them.
+    </Card>
+    <Card title="People management" icon="setting">
+        Listing, creating, banning and changing the role of users, and listing a
+        team's members, from the admin pages.
+    </Card>
+    <Card title="Saved rules and theme" icon="document">
+        The rules text and the theme are held in memory and reset when the
+        backend restarts.
+    </Card>
+    <Card title="Announcements and audit log" icon="information">
+        Announcements, a view of every flag attempt and an audit log. The
+        permissions are in the policy file, and the routes are not registered
+        yet.
+    </Card>
+    <Card title="Production deployment" icon="rocket">
+        Compose runs the development builds of the frontend and backend. A
+        production setup and Kubernetes support are planned.
+    </Card>
+</CardGrid>
+
+<Aside type="note">
+    Phones are not supported yet. The interface is designed for desktop screens.
+</Aside>

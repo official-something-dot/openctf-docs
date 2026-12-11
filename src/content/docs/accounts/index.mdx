@@ -1,0 +1,61 @@
+---
+title: Accounts
+description: Register, sign in and change your password.
+sidebar:
+    label: Overview
+    order: 0
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+import ShotRow from "../../../components/ShotRow.astro";
+
+You need an account to see the challenges, join a team and submit flags. Players register their own account. Organisers sign in with the `admin` account that is created when the platform first starts, see [Installation](../getting-started/installation/#environment-values).
+
+<ShotRow>
+    <Shot
+        name="register"
+        alt="Create account form"
+        region={[526, 330, 500, 640]}
+        caption="Register"
+    />
+    <Shot
+        name="login"
+        alt="Sign-in page"
+        region={[526, 330, 500, 640]}
+        caption="Sign in"
+    />
+</ShotRow>
+
+## Register
+
+Open **Register** from the sign-in page and fill in the form.
+
+| Field    | Rule                                              |
+| -------- | ------------------------------------------------- |
+| Username | 5 to 32 characters, and not taken by someone else |
+| Email    | Your email address                                |
+| Password | At least 12 characters                            |
+
+Each empty field shows its rule as a placeholder, the username box stops at 32 characters, and a short username or password is rejected before it is sent. An admin can close registration in the [event settings](../administration/event-settings/).
+
+## Sign in
+
+Enter your username and password. You return to the page you were trying to open. Visitors who are not signed in always land on the sign-in page first.
+
+Your avatar and username sit in the navbar, and the button next to them logs you out. If a message is unclear, [Troubleshooting](../reference/troubleshooting/) explains it.
+
+## Change your password
+
+Click your name in the navbar to open **Account**. It shows your rank, your points and your role, and has the password form below.
+
+<Shot name="account" alt="Account page" region={[30, 104, 1490, 510]} />
+
+Enter the current password, then the new one twice. Changing it signs you out on every other device and keeps this one signed in.
+
+<Aside>
+    A banned player is refused every action except reading public team and user
+    information.
+</Aside>
+
+How passwords and sign-ins are handled is explained in [Security and sessions](./security/).

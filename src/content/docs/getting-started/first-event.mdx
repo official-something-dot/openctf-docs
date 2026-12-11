@@ -1,0 +1,75 @@
+---
+title: Run your first event
+description: Configure the event, publish the rules and open registration.
+sidebar:
+    order: 2
+---
+
+import {
+    Steps,
+    Aside,
+    LinkCard,
+    CardGrid,
+} from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+
+A fresh install is already set up to run: it is called OpenCTF, it started when the database was created, it ends seven days later, registration is open and teams hold up to five players. Change whatever you need, then let players in.
+
+<Shot
+    name="admin-config"
+    alt="Admin settings page"
+    region={[24, 176, 1504, 730]}
+    caption="The Config tab: settings on the left, what players will see on the right"
+/>
+
+## Set up the event
+
+<Steps>
+
+1. Sign in as `admin` and open **Admin** in the navbar. **Config** is the first tab.
+
+2. Under **General**, set the name, the start and end time, the maximum team size and whether registration is open.
+
+3. Under **Rules**, write what players should read. The text shows on the Rules page and as a preview on the home page.
+
+4. Under **Appearance**, pick a theme.
+
+5. Press **Save changes**.
+
+6. Load some challenges. There is no challenge editor yet, see [Not built yet](../../reference/roadmap/), so use the [seed files](../installation/#add-sample-data) or add them to the database directly.
+
+7. Share the address. Players register, create or join a team, and start solving.
+
+</Steps>
+
+<Shot
+    name="home"
+    alt="Home page"
+    region={[24, 96, 1504, 920]}
+    caption="The home page is built from the settings you save."
+/>
+
+## What the event window does
+
+The start and end time decide what players can do. Before the start, players cannot open challenges or submit flags. While the event runs they can do both. After the end they can still read challenges and see who solved them, but they cannot submit, and rosters are frozen. Admins and maintainers can read challenges before the start, and admins can still change rosters after the end. [Concepts](../concepts/#the-event-and-its-phases) has the full table.
+
+<Aside type="caution" title="Rules and theme reset on restart">
+    The rules text and the theme reset when the backend restarts. Everything
+    else on the Config page is stored in the database. [Event
+    settings](../../administration/event-settings/) has the details.
+</Aside>
+
+## While the event runs
+
+<CardGrid>
+    <LinkCard
+        title="Moderate teams"
+        description="Hide, ban, rename or delete teams."
+        href="../../teams/moderate/"
+    />
+    <LinkCard
+        title="Show the scoreboard"
+        description="The projector view is made for a big screen."
+        href="../../scoreboard/projector/"
+    />
+</CardGrid>

@@ -1,0 +1,10 @@
+:root,
+:root[data-brand="betauia"] {
+    --background-color: oklch(0.1808 0.0139 258.36);
+    --raised-color: oklch(0.2126 0.0194 262.07);
+    --elevated-color: oklch(0.2506 0.021 260.57);
+    --text-color: oklch(0.994 0 89.88);
+    --muted-text: oklch(0.7927 0.0192 258.36);
+    --accent-color: oklch(0.6257 0.2051 254.88);
+    --accent-dark: oklch(0.5308 0.1724 254.6);
+}

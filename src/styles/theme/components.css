@@ -1,0 +1,72 @@
+starlight-tabs [role="tablist"] {
+    gap: 0.5rem;
+    border-bottom: none;
+    padding: 0;
+}
+
+starlight-tabs .tab > [role="tab"] {
+    border-radius: var(--radius-pill);
+    padding: 0.25rem 1rem;
+    box-shadow: none;
+    font-size: 0.8125rem;
+    letter-spacing: 0.03em;
+    color: var(--dim);
+    transition: var(--fade);
+}
+
+starlight-tabs .tab > [role="tab"]:hover {
+    color: var(--soft);
+}
+
+starlight-tabs .tab [role="tab"][aria-selected="true"] {
+    color: var(--text-color);
+    font-weight: 700;
+    background-color: var(--accent-20);
+}
+
+starlight-tabs .tablist-wrapper ~ [role="tabpanel"] {
+    margin-top: 1rem;
+}
+
+.sl-steps {
+    --bullet-size: 2rem;
+    --bullet-margin: 0.5rem;
+}
+
+.sl-steps > li {
+    padding-inline-start: 3rem;
+}
+
+.sl-steps > li::before {
+    box-shadow: none;
+    background-color: var(--accent-20);
+    color: var(--accent-color);
+    font-weight: 700;
+}
+
+.sl-steps > li::after {
+    --guide-width: 2px;
+    background-color: var(--wash-10);
+    border-radius: 1px;
+}
+
+starlight-file-tree {
+    border: none;
+    border-radius: var(--radius-lg);
+    padding: 1rem;
+    background-color: var(--background-color);
+}
+
+.pagination-links .link-title {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+footer .meta {
+    font-size: 0.75rem;
+    color: var(--dim);
+}
+
+.main-pane {
+    padding-bottom: max(0px, calc(100vh - 22rem));
+}

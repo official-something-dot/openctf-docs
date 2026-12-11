@@ -1,0 +1,162 @@
+---
+title: Settings API
+description: Read and change the event name, dates, team size, registration, rules and theme.
+sidebar:
+    label: Settings
+    order: 5
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Endpoint from "../../../components/Endpoint.astro";
+
+The settings describe the event itself: what it is called, when it runs, whether people can register, how big a team may be, and what the rules page and theme look like. The home page, the countdown, the rules page and the colours of the web interface are all built from them.
+
+Anyone can read the settings. Only admins can change them. The [Config tab](../../administration/event-settings/) in the admin area is a form for the same routes. The admin examples read the cookies from `admin-cookies.txt`. Create it by [signing in](../authentication/#sign-in) as an admin with `-c admin-cookies.txt`.
+
+## The settings object
+
+All three routes use the same object.
+
+```json
+{
+    "ctf_name": "Test platform",
+    "ctf_start": "2026-12-04T22:10:57Z",
+    "ctf_end": "2026-12-11T22:10:57Z",
+    "registration": true,
+    "max_team_size": 5,
+    "rules": "Welcome to the CTF. Read this once, then go solve things. ...",
+    "theme": "betauia",
+    "updated_at": "2026-12-07T23:37:24.362151Z"
+}
+```
+
+| Field           | Type    | Meaning                                                             |
+| --------------- | ------- | ------------------------------------------------------------------- |
+| `ctf_name`      | string  | The event's name, shown on the home page                            |
+| `ctf_start`     | string  | When the event starts, as an RFC 3339 timestamp                     |
+| `ctf_end`       | string  | When the event ends, as an RFC 3339 timestamp                       |
+| `registration`  | boolean | Whether new accounts can be created                                 |
+| `max_team_size` | number  | The most members a team may have                                    |
+| `rules`         | string  | The text on the Rules page, with its line breaks and indentation    |
+| `theme`         | string  | `betauia` or `openctf`. The colours and logo the web interface uses |
+| `updated_at`    | string  | When the settings were last changed                                 |
+
+<Aside
+    type="caution"
+    title="Rules and theme are not stored in the database yet"
+>
+    The backend keeps `rules` and `theme` in memory, so they go back to their
+    defaults when it restarts. The rules become an empty string and the theme
+    becomes the value of the `THEME` environment variable, or `betauia` if that
+    is not set. The other fields are stored and survive restarts.
+</Aside>
+
+## What the settings change for players
+
+The start and end times decide the **phase** of the event, and the phase decides what players can do.
+
+| Phase         | When                             | Players can                                                                                                  |
+| ------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `not_started` | Before `ctf_start`               | Not read challenges or submit flags. Maintainers and admins can read challenges                              |
+| `running`     | From `ctf_start` until `ctf_end` | Read challenges, download files and submit flags. Submitting needs a team                                    |
+| `ended`       | From `ctf_end`                   | Still read challenges, but not submit flags. Teams are frozen: only admins can join, leave or remove members |
+
+Registration and team size work like this:
+
+- While `registration` is `false`, [`POST /api/auth/register`](../authentication/#register) answers `403`.
+- `max_team_size` is checked when someone joins a team. A full team refuses new members. Lowering the number does not remove anyone from a team that is already larger.
+
+## Read the settings
+
+### Read the public settings
+
+<Endpoint method="GET" path="/api/settings" who="Public" />
+
+Returns the settings object. It needs no sign-in, so a client can show the event name, the countdown and the rules to visitors before they register.
+
+**Response**
+
+The [settings object](#the-settings-object).
+
+```sh
+curl http://localhost:8000/api/settings
+```
+
+### Read the settings as an admin
+
+<Endpoint method="GET" path="/api/admin/settings" who="Admin" />
+
+Returns the same object as the public route. It exists as a separate route so that permission to read the settings can be handed out on its own in the [policy file](../../accounts/roles-and-permissions/).
+
+**Response**
+
+The [settings object](#the-settings-object).
+
+**Errors**
+
+| Status | When                                                                |
+| ------ | ------------------------------------------------------------------- |
+| `401`  | `Not authenticated`                                                 |
+| `403`  | `Not allowed`. Only admins may call it, and a maintainer is refused |
+
+```sh
+curl -b admin-cookies.txt http://localhost:8000/api/admin/settings
+```
+
+## Change the settings
+
+<Endpoint method="PUT" path="/api/admin/settings" who="Admin" />
+
+Updates any of the settings and returns the new object. A field you leave out is left as it was, so you can send just the one you want to change. A refused update changes nothing, even when some of its fields were valid.
+
+The change takes effect on the next request, and the phase rules above follow the new dates straight away.
+
+**Request**
+
+| Field           | Type    | Required | Rules                                                                                                                                                            |
+| --------------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ctf_name`      | string  | no       | 1 to 64 bytes after trimming surrounding whitespace. Non-ASCII characters take more than one byte, so a name in another script can be shorter than 64 characters |
+| `ctf_start`     | string  | no       | An RFC 3339 timestamp. Must be before the end, whether the end is sent too or already stored                                                                     |
+| `ctf_end`       | string  | no       | An RFC 3339 timestamp. Must be after the start, whether the start is sent too or already stored                                                                  |
+| `registration`  | boolean | no       | `true` or `false`                                                                                                                                                |
+| `max_team_size` | number  | no       | A whole number, at least 1                                                                                                                                       |
+| `rules`         | string  | no       | Any text. An empty string clears the rules                                                                                                                       |
+| `theme`         | string  | no       | One of `betauia`, `openctf`                                                                                                                                      |
+
+**Response**
+
+The updated [settings object](#the-settings-object). `updated_at` moves forward on every update.
+
+**Errors**
+
+| Status | When                                                                                                                                            |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `CTF name must be 1-64 characters`                                                                                                              |
+| `400`  | `Unknown theme`                                                                                                                                 |
+| `400`  | `Max team size must be at least 1`                                                                                                              |
+| `400`  | `CTF start must be before CTF end`                                                                                                              |
+| `401`  | `Not authenticated`                                                                                                                             |
+| `403`  | `Not allowed`. Only admins may change the settings                                                                                              |
+| `422`  | The body is not valid JSON for this route, or a value has the wrong type, such as a team size that is not a number or a date that is not a date |
+
+Moving the dates is how you open and close the event. To start now, set `ctf_start` to the current time. To end it, set `ctf_end` to the current time.
+
+Replace the highlighted values with the ones you want. Remove any field you do not want to change.
+
+```sh "Spring CTF" "4" "false"
+curl -b admin-cookies.txt -X PUT -H 'Content-Type: application/json' \
+  -d '{"ctf_name": "Spring CTF", "max_team_size": 4, "registration": false}' \
+  http://localhost:8000/api/admin/settings
+```
+
+<Aside type="note">
+    Dates are compared as instants, so `2026-12-04T23:10:57+01:00` and
+    `2026-12-04T22:10:57Z` are the same moment.
+</Aside>
+
+## See also
+
+- [Event settings](../../administration/event-settings/): the same settings in the admin area
+- [Authentication](../authentication/): signing in as an admin to get the cookies the examples use
+- [Roles and permissions](../../accounts/roles-and-permissions/): why only admins can change them
+- [API overview](../)

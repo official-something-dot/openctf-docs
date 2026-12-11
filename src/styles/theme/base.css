@@ -1,0 +1,28 @@
+* {
+    scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+    display: none;
+}
+
+::selection {
+    background: var(--accent-20);
+}
+
+html {
+    background: linear-gradient(
+            var(--background-color) var(--sl-nav-height),
+            var(--raised-color) 0
+        )
+        fixed;
+}
+
+starlight-theme-select {
+    display: none;
+}
+
+:focus-visible {
+    outline: 1px solid var(--accent-60);
+    outline-offset: 2px;
+}

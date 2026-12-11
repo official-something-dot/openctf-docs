@@ -1,0 +1,34 @@
+---
+title: Captain tools
+description: What the captain can do, and what changes once the event ends.
+sidebar:
+    order: 2
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+The player who creates a team is its captain, and a team has one captain at a time. Everything a captain can do is on the team page.
+
+## Actions
+
+| Action                  | How                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| Rename the team         | The pencil next to the name                                                           |
+| Share the invite code   | The copy button beside it                                                             |
+| Replace the invite code | The refresh button, which invalidates the old one                                     |
+| Make someone captain    | Hover their row and press the crown button, **Make captain**. You lose captain rights |
+| Remove a member         | Hover their row and press the **X** button, **Remove from team**                      |
+
+The crown and **X** buttons appear only when the team has more than one member, and each one asks you to confirm first.
+
+Anyone can leave a team with **Leave team** on the team page. A captain with other members must hand over the captaincy first, and when the last member leaves the team is deleted.
+
+<Aside type="caution">
+    After the event has ended, only admins can join, leave or remove members.
+    The roster, the list of who is in each team, is frozen so the final
+    standings stay fair.
+</Aside>
+
+## Banned teams
+
+An admin can ban a team. A banned team can still see its page, but cannot submit flags or change its roster. Only an admin can lift the ban.

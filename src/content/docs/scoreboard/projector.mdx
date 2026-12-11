@@ -1,0 +1,20 @@
+---
+title: Projector view
+description: Put the scoreboard on a big screen.
+sidebar:
+    order: 1
+---
+
+import Shot from "../../../components/Shot.astro";
+
+Use the projector view at an on-site event, on a projector or a TV, so everyone in the room can follow the scores. The monitor icon in the corner of the [scoreboard](../) chart opens a layout made for a big screen. You can also open it directly at `/scoreboard?tv`.
+
+<Shot name="scoreboard-projector" alt="Projector view" />
+
+It shows the team leaderboard with bars, the score chart, a podium for the top three players and the latest solves, together with the event name and the time left. Every widget says what it is waiting for when it has no data yet.
+
+## Top players and recent solves
+
+The **Top players** podium shows the three players with the most points. The leader stands in the middle, the second place on the left and the third on the right. Each name opens that player's [profile](../../teams/player-profiles/).
+
+**Recent solves** lists the latest solves, with the player, the category, the challenge, the player's team and the points. New solves slide in at the top as they happen. Before the first solve it says **Waiting for the first solve**.

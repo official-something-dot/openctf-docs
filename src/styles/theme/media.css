@@ -1,0 +1,21 @@
+.sl-markdown-content img {
+    border-radius: var(--radius-lg);
+    box-shadow:
+        0 1px 2px oklch(0 0 0 / 0.15),
+        0 0 0 1px var(--wash-10);
+}
+
+.card img,
+.sl-markdown-content .frame img {
+    box-shadow: none;
+}
+
+kbd {
+    background-color: var(--wash-10);
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 0.125rem 0.5rem;
+    font-family: var(--sl-font);
+    font-size: 0.8125em;
+    color: var(--strong);
+}

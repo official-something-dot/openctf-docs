@@ -1,0 +1,41 @@
+---
+title: Configuration
+description: Environment variables for the backend and the frontend.
+sidebar:
+    order: 1
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+The backend reads its configuration from environment variables. With Docker Compose they come from `.env.dev` and `compose.yaml`. The template for `.env.dev` is `.env.example`.
+
+## Backend
+
+| Variable                 | Default                          | Notes                                                                                                                                      |
+| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`           | _required_                       | `postgres://user:pass@host:5432/db`                                                                                                        |
+| `SECRET_KEY`             | _required_                       | Signs session cookies                                                                                                                      |
+| `ADMIN_EMAIL`            | _required_                       | Email of the `admin` user, created on first start                                                                                          |
+| `ADMIN_PASSWORD`         | _required_                       | Password of the `admin` user. Ignored once an `admin` exists                                                                               |
+| `ADDR`                   | `:8000`                          | The address and port the backend listens on. Compose sets `:8000`                                                                          |
+| `POLICY_FILE`            | `internal/policies/default.json` | The permission rules as a JSON file, relative to the working directory. See [Roles and permissions](../../accounts/roles-and-permissions/) |
+| `FILES_DIR`              | `./data/files`                   | Where challenge attachments are stored                                                                                                     |
+| `THEME`                  | `betauia`                        | The theme the backend starts with: `betauia` or `openctf`                                                                                  |
+| `OCTF_USER`, `OCTF_PASS` | _unset_                          | When both are set, a player with that name and password is created at startup. The browser tests sign in with it                           |
+
+<Aside type="note">
+    A missing required variable, or a missing or invalid policy file, stops the
+    backend at startup.
+</Aside>
+
+## Database container
+
+| Variable            | Notes                                                                           |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD` | Password of the `openctf` Postgres user. Use the same one inside `DATABASE_URL` |
+
+## Frontend
+
+| Variable      | Default               | Notes                                                       |
+| ------------- | --------------------- | ----------------------------------------------------------- |
+| `BACKEND_URL` | `http://backend:8000` | Where the frontend proxies `/api` requests. Compose sets it |

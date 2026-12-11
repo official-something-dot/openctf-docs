@@ -1,0 +1,90 @@
+---
+title: Security and sessions
+description: How passwords are stored, how a signed-in session works and what limits sign-in attempts.
+sidebar:
+    order: 2
+---
+
+This page describes what the OpenCTF backend does with passwords and sign-ins. It is for organisers who want to know how accounts are handled, and for developers who need to understand sessions before scripting the [API](../../api/).
+
+A few words first. A **session** is the signed-in state your browser carries from one request to the next. The backend keeps it in **cookies**, small values the browser stores and sends back with every request. A **hash** is a scrambled form of a value that can be checked against the original but cannot be turned back into it.
+
+## Passwords
+
+The backend never stores a password. It stores a hash made with PBKDF2 using HMAC-SHA256, 260,000 rounds and a random 16-byte salt for each password. The salt and the 32-byte result are saved together.
+
+- A password must be at least 12 characters. The code sets no maximum length of its own, only the size limit on a request body. The same rule applies when you register and when you change your password.
+- No endpoint returns a password or its hash. The hash is only read to check a password and only written when a password is set or changed.
+- Usernames are compared without regard to case, so `Ada_Lovelace` and `ada_lovelace` are the same account. Emails are stored in lowercase.
+- When someone signs in with a username that does not exist, the backend still runs the password check against a placeholder hash.
+
+## Sign in and the cookies
+
+[Signing in](../../api/authentication/#sign-in) checks the username and password and, if the account is allowed to sign in, starts a session. [Registering](../../api/authentication/#register) starts one straight away too.
+
+A sign-in sets three cookies:
+
+| Cookie    | Path        | Lifetime | Flags                     | What it holds                                                                                                            |
+| --------- | ----------- | -------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `session` | `/`         | 15 min   | HttpOnly, SameSite=Lax    | A signed token with your user id, the id of this sign-in and the time it was issued. It is signed with the `SECRET_KEY`. |
+| `refresh` | `/api/auth` | 14 days  | HttpOnly, SameSite=Strict | A random 32-byte value. The database keeps only its SHA-256 hash.                                                        |
+| `device`  | `/api/auth` | 365 days | HttpOnly, SameSite=Strict | A signed token with your user id. It marks this browser as one you have signed in from. The sign-in limit below uses it. |
+
+HttpOnly means page scripts cannot read the cookie. The web interface does not call the backend directly. It goes through its own `/api` route, which passes on only the `session` and `refresh` cookies and adds `Secure` to them when the site is served over HTTPS. The `device` cookie is therefore only used by clients that talk to the backend directly. See [Sessions](../../api/#sessions) in the API overview.
+
+## How a request is checked
+
+When a request needs a signed-in user, the backend looks at the `session` cookie. It treats you as signed in only if all of these hold:
+
+1. The signature is valid.
+2. The token is less than 15 minutes old.
+3. Your account exists and this sign-in still has a refresh token that has not been revoked.
+
+If any of them fails, you are treated as not signed in, and a route that needs an account answers `401`.
+
+## Staying signed in
+
+A session cookie lasts only 15 minutes. A **refresh token** is the longer-lived value that gets a new one. Each sign-in is a family of refresh tokens, and every token in it is a rotation of the one before.
+
+[Refreshing](../../api/authentication/#refresh-the-session) sends the `refresh` cookie. The backend marks that token as used, issues a new session cookie and a new refresh token, and the new token again lasts 14 days. Banned accounts are refused here too.
+
+- A used token still works for 10 seconds, so several tabs refreshing at once do not break each other.
+- After those 10 seconds, using the same token again counts as a replay. The backend revokes every token in that sign-in, clears the cookies and answers `401` with `Session expired`.
+- An unknown, expired or revoked token also clears the cookies and answers `401`.
+
+The web interface does this for you. When a request other than sign in answers `401`, it calls refresh once, shares that single call between requests that fail at the same time, and repeats the original request if the refresh worked. A script should do the same.
+
+## Signing out and changing your password
+
+[Signing out](../../api/authentication/#sign-out) revokes the refresh tokens of the sign-in you used and clears the `session` and `refresh` cookies. The `device` cookie stays. Because a session only works while its sign-in has a live refresh token, the old session cookie stops working at once, even though it has not expired. Other devices stay signed in.
+
+[Changing your password](../../api/authentication/#change-your-password) needs the current password. It saves the new hash and revokes the refresh tokens of every sign-in on the account, then starts a new sign-in for the device you used. Every other device is signed out at once, and this one stays signed in.
+
+## Limits on sign-in attempts
+
+Sign-in attempts back off after a few tries, so guessing a password gets slow.
+
+| Setting         | Value                                                                        |
+| --------------- | ---------------------------------------------------------------------------- |
+| Free attempts   | 5                                                                            |
+| Wait after that | 1 second, then 2, 4, 8 and 16, then 30 seconds for every later attempt       |
+| Forgotten after | 15 minutes without an attempt                                                |
+| What is counted | Each attempt, before the password is checked. A successful sign-in clears it |
+| Counted per     | The username, or the account when the browser sends a valid `device` cookie  |
+
+An attempt made during the wait answers `429` with `Too many login attempts, try again in N seconds` and a `Retry-After` header. Attempts are never counted per IP address, because at an on-site event everyone shares one. A browser with a `device` cookie for the account is counted in its own bucket, which people who do not have that cookie cannot use up.
+
+Flag submissions have a separate limit, described under [Rate limits](../../api/#rate-limits).
+
+## Banned accounts
+
+A banned account cannot sign in or refresh. Refusing a refresh also clears its cookies. Every other action is refused as well, except reading public team and user information. [Roles and permissions](../roles-and-permissions/) explains the rule.
+
+## The admin account and the secret key
+
+The backend will not start without `SECRET_KEY`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. See the [configuration reference](../../reference/configuration/).
+
+- **Admin account.** At startup the backend creates a user named `admin` with the admin role, using those two values, if no user with that name exists yet. If one exists, nothing changes, including its password. The password is hashed like any other, and the admin changes it on the Account page like any player. [Installation](../../getting-started/installation/#environment-values) lists the values.
+- **Secret key.** `SECRET_KEY` signs the session and device tokens with HMAC-SHA256. If you change it, existing session cookies stop verifying and existing device cookies are no longer recognised. Refresh tokens do not depend on the key, so a client that still has a valid `refresh` cookie gets a new session the next time it refreshes, which the web interface does on its own.
+
+Something not working as expected? [Troubleshooting](../../reference/troubleshooting/) lists the messages you may see.

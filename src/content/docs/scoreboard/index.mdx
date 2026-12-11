@@ -1,0 +1,60 @@
+---
+title: Scoreboard
+description: Live rankings and the score chart.
+sidebar:
+    label: Overview
+    order: 0
+---
+
+import { Aside, LinkCard, TabItem, Tabs } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+
+The scoreboard shows where every team and player stands. It updates by itself as solves come in, so you do not need to reload it. Open it with **Scoreboard** in the navbar.
+
+<Shot name="scoreboard" alt="Scoreboard" />
+
+## The page
+
+- **Score chart**, the points of the leading teams over time. The legend is in the corner, and each line has its own colour.
+- **Teams**, the ranking with each team's member count and points. Your own team is tagged **your team**.
+- **Players**, the same for individual players.
+
+When the event ends, a **Final** pill marks the standings as settled.
+
+## Read the chart
+
+The chart draws one stepped line for each of the ten teams with the most points. A line jumps up each time its team solves a challenge and stays flat in between. The bottom axis is time, from the start of the event to its end, and the side axis is points.
+
+<Tabs>
+    <TabItem label="Hover the chart">
+        <Shot
+            name="scoreboard-chart-tooltip"
+            alt="Score chart with tooltip"
+            region={[24, 100, 1504, 630]}
+            caption="A guide line follows the mouse, and the box lists every team's score at that moment"
+        />
+    </TabItem>
+    <TabItem label="Hover a team name">
+        <Shot
+            name="scoreboard-chart-legend"
+            alt="Score chart with a team highlighted"
+            region={[24, 100, 1504, 630]}
+            caption="Hover a team name in the legend to pick its line out from the rest"
+        />
+    </TabItem>
+</Tabs>
+
+- **Hover the chart.** A guide line follows your mouse. A box lists each team's score at that moment, highest first. A team with no points yet at that moment is left out.
+- **Hover a team name** in the legend above the chart. That team's line is highlighted and the area under it is tinted, and the other lines fade.
+
+## The lists
+
+Under the chart, **Teams** ranks the teams and **Players** lists every player with their rank, name and points. Click a team to [scout it](../teams/scout/), or a player to open their [profile](../teams/player-profiles/). The **Players** list scrolls when it is long, and your own row is tinted and tagged **you**.
+
+<Aside>The scoreboard needs a signed-in account.</Aside>
+
+<LinkCard
+    title="Projector view"
+    description="A layout made for a big screen."
+    href="./projector/"
+/>

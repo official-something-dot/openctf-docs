@@ -1,0 +1,21 @@
+services:
+    docs:
+        build:
+            context: .
+            dockerfile: dockerfile
+            target: development
+        ports:
+            - "4321:4321"
+        volumes:
+            - .:/app
+            - /app/node_modules
+    test:
+        profiles:
+            - test
+        image: mcr.microsoft.com/playwright:v1.65.1-noble
+        network_mode: host
+        working_dir: /work
+        volumes:
+            - ./tests:/work
+            - /work/node_modules
+        command: sh -c "npm ci --silent && npx playwright test"

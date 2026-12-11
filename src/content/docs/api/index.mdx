@@ -1,0 +1,180 @@
+---
+title: API overview
+description: How the OpenCTF HTTP API works, with sessions, errors, rate limits and permissions.
+sidebar:
+    label: Overview
+    order: 0
+---
+
+import {
+    Aside,
+    Steps,
+    CardGrid,
+    LinkCard,
+} from "@astrojs/starlight/components";
+
+The OpenCTF backend is a JSON HTTP API. Everything the web interface does, it does through these routes, so anything you can click you can also script: submit flags from a tool, build a custom scoreboard or run an event from a shell.
+
+This page covers what every route has in common: how to sign in, what errors look like and which limits apply. The other pages document the routes themselves. In a hurry? The [quick start](#quick-start) signs in and makes a first call in three steps.
+
+<CardGrid>
+    <LinkCard
+        title="Authentication"
+        description="Register, sign in, refresh the session, change a password."
+        href="./authentication/"
+    />
+    <LinkCard
+        title="Challenges"
+        description="List, filter and read challenges, download files and submit flags."
+        href="./challenges/"
+    />
+    <LinkCard
+        title="Scoreboard"
+        description="Team and player rankings, and the live solve stream."
+        href="./scoreboard/"
+    />
+    <LinkCard
+        title="Teams"
+        description="Create, join and manage teams, and look at other teams."
+        href="./teams/"
+    />
+    <LinkCard
+        title="Settings"
+        description="Event name, dates, team size, registration, rules and theme."
+        href="./settings/"
+    />
+</CardGrid>
+
+## Base URL
+
+The backend listens on the address in `ADDR`, `:8000` by default, so in development it is `http://localhost:8000`. The web interface also forwards every `/api/...` request to the backend, so `http://localhost:4000/api/...` reaches the same routes.
+
+| Where                 | Use                                                   |
+| --------------------- | ----------------------------------------------------- |
+| Scripts and tools     | The backend directly: `http://localhost:8000/api/...` |
+| A browser on the site | The frontend: `/api/...` on the page's own origin     |
+
+<Aside type="caution">
+The frontend forwards only the `session` and `refresh` cookies and drops the `device` cookie described below. If the backend cannot be reached it answers `502` with `{"detail": "Cannot reach the backend at ..."}`.
+</Aside>
+
+## Requests and responses
+
+Send JSON with `Content-Type: application/json`. Responses are JSON too. A request body is limited to 1 MiB, and a body that is not valid JSON for the route, or has a field of the wrong type, is answered with `422`.
+
+Routes that only change something answer `{"ok": true}`. Routes that create something return the new `id`.
+
+Identifiers are UUIDs. A malformed identifier in a path answers `422` with `{"detail": "Invalid id"}`.
+
+## Sessions
+
+OpenCTF does not use API keys or bearer tokens. You sign in once and the backend gives your client three cookies.
+
+| Cookie    | Path        | Lifetime   | What it is for                                                                                          |
+| --------- | ----------- | ---------- | ------------------------------------------------------------------------------------------------------- |
+| `session` | `/`         | 15 minutes | Proves who you are on every request. It is signed, so it cannot be edited                               |
+| `refresh` | `/api/auth` | 14 days    | Gets a new session cookie when the old one expires                                                      |
+| `device`  | `/api/auth` | 1 year     | Marks a browser you have signed in from, so a stranger guessing your password cannot lock you out of it |
+
+All three are `HttpOnly`. The `session` cookie is `SameSite=Lax` and the other two are `SameSite=Strict`.
+
+When the `session` cookie has expired, requests that need a signed-in user answer `401`. Call [`POST /api/auth/refresh`](./authentication/#refresh-the-session) with the `refresh` cookie to get a new one.
+
+Each refresh **rotates** the refresh token: the old one stops working after a 10 second grace period, so two requests that race each other both succeed. Presenting an old token after that is treated as a stolen token. The backend revokes every token from that sign-in, so both the thief and the owner of that sign-in are signed out.
+
+A session only works while its sign-in still has a live refresh token. [`POST /api/auth/logout`](./authentication/#sign-out) revokes that sign-in and clears the cookies, and a password change revokes every sign-in of the account and starts a new one. A revoked session stops working immediately, not when its 15 minutes run out.
+
+## Errors
+
+Every error has the same shape:
+
+```json
+{ "detail": "Not authenticated" }
+```
+
+| Status | Meaning here                                                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | The request was understood but a value is not allowed. `detail` says which                                                            |
+| `401`  | You are not signed in, or the session expired. `detail` is `Not authenticated` or, from refresh, `Not logged in` or `Session expired` |
+| `403`  | You are signed in but may not do this. `detail` is `Not allowed`. Banned accounts get this for almost everything                      |
+| `404`  | The thing does not exist, or you are not allowed to know it does. A hidden team answers `404`                                         |
+| `409`  | The request clashes with the current state, such as signing in while already signed in                                                |
+| `422`  | The body is not valid JSON for this route, or an identifier in the path is not a UUID                                                 |
+| `429`  | You are being rate limited. `detail` says when to try again                                                                           |
+| `500`  | Something broke on the server. `detail` is `Internal Server Error` and the cause is only in the server log                            |
+
+## Rate limits
+
+Two things are limited. Both counters are held in memory, so they reset when the backend restarts.
+
+| Limit            | Applies to                                          | Rule                                                                                                                                                                                                                                                   |
+| ---------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Failed sign-ins  | [`POST /api/auth/login`](./authentication/#sign-in) | The first 5 attempts are free. After that each attempt must wait twice as long as the last, starting at 1 second and capping at 30 seconds. The count is forgotten after 15 minutes without attempts. A `Retry-After` header gives the wait in seconds |
+| Flag submissions | [`POST /api/challenges/submit`](./challenges/)      | 10 per minute per player. The allowance refills steadily, so one attempt comes back every 6 seconds                                                                                                                                                    |
+
+Sign-in attempts are counted per username, or per account if the browser holds a `device` cookie for it. They are never counted per IP address, because at an on-site event everyone shares one.
+
+## Permissions
+
+Each route checks one permission against a policy file, a JSON list of rules that the backend loads at start-up. The answer depends on your role, your team and the [phase of the event](../getting-started/concepts/). Players read challenges only while the event is running or has ended, and submit flags only while it is running. [Roles and permissions](../accounts/roles-and-permissions/) explains the rules. Each route says who may call it.
+
+## Health check
+
+`GET /health` needs no sign-in and reports whether the backend can reach its database. It is the only route outside `/api/`. The examples use `http://localhost:8000`. If your backend runs on another address, use that instead.
+
+```sh
+curl http://localhost:8000/health
+```
+
+```json
+{ "status": "ok", "database": "up" }
+```
+
+When the database cannot be reached it answers `503` with `{ "status": "unavailable", "database": "down" }`.
+
+## Quick start
+
+<Steps>
+
+1. Sign in and keep the cookies in a file. Replace the highlighted username and password with yours.
+
+    ```sh "player" "my-long-example-passphrase"
+    curl -c cookies.txt -H 'Content-Type: application/json' \
+      -d '{"username": "player", "password": "my-long-example-passphrase"}' \
+      http://localhost:8000/api/auth/login
+    ```
+
+    ```json
+    { "id": "01a252de-84c3-7fd8-ac9a-4a828bd0914a", "username": "player" }
+    ```
+
+2. Ask who you are. This is the quickest way to check that the cookie works. [Who am I](./authentication/#who-am-i) explains each field, including `points_gap`.
+
+    ```sh
+    curl -b cookies.txt http://localhost:8000/api/auth/me
+    ```
+
+    ```json
+    {
+        "id": "01a252de-84c3-7fd8-ac9a-4a828bd0914a",
+        "username": "player",
+        "score": 1025,
+        "role": "user",
+        "rank": 5,
+        "points_gap": -50
+    }
+    ```
+
+3. Call any other route the same way. Here, the challenges your team has solved.
+
+    ```sh
+    curl -b cookies.txt http://localhost:8000/api/auth/solves
+    ```
+
+</Steps>
+
+## See also
+
+- [Authentication](./authentication/)
+- [Roles and permissions](../accounts/roles-and-permissions/)
+- [Configuration](../reference/configuration/)

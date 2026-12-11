@@ -1,0 +1,104 @@
+---
+title: Installation
+description: Run OpenCTF locally with Docker Compose.
+sidebar:
+    order: 1
+---
+
+import { Steps, Aside, LinkCard } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+
+OpenCTF runs as three containers: a SvelteKit **frontend**, a Go **backend** and a **PostgreSQL 17** database. Docker with Compose, and Git to clone the repository, are all you need.
+
+## Start it
+
+<Steps>
+
+1. Clone the repository.
+
+    ```sh
+    git clone https://github.com/official-something-dot/openctf.git
+    cd openctf
+    ```
+
+2. In the repository folder, copy the template to `.env.dev` and fill in the [five values](#environment-values).
+
+    ```sh
+    cp .env.example .env.dev
+    ```
+
+3. Start everything from the same folder. The first start builds the images, so it can take a while.
+
+    ```sh
+    docker compose up
+    ```
+
+4. Open http://localhost:4000 and sign in as `admin` with your `ADMIN_PASSWORD`.
+
+</Steps>
+
+<Shot
+    name="login"
+    alt="Sign-in page"
+    region={[496, 364, 560, 550]}
+    caption="The sign-in page"
+/>
+
+## Environment values
+
+| Variable            | What to put there                                                              |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `POSTGRES_PASSWORD` | Letters and digits only, so it is safe inside `DATABASE_URL`                   |
+| `DATABASE_URL`      | `postgres://openctf:<POSTGRES_PASSWORD>@database:5432/openctf?sslmode=disable` |
+| `SECRET_KEY`        | A random key that signs session cookies. `openssl rand -hex 32` makes one      |
+| `ADMIN_EMAIL`       | Email for the `admin` account                                                  |
+| `ADMIN_PASSWORD`    | Password for the `admin` account                                               |
+
+The backend applies its database migrations when it starts, and creates the `admin` account if none exists yet. Changing `ADMIN_PASSWORD` later does not change an existing admin's password, so use the Account page for that. Every variable is listed on the [configuration](../../reference/configuration/) page.
+
+## What is running
+
+| Service  | Address               | Notes                                                 |
+| -------- | --------------------- | ----------------------------------------------------- |
+| Frontend | http://localhost:4000 | Proxies `/api` to the backend                         |
+| Backend  | http://localhost:8000 | `/health` reports `ok` when the database is reachable |
+| Database | Internal only         | Data is kept in the `db_data` volume                  |
+
+<Aside type="caution" title="Development setup">
+    The compose file builds the development stages of the frontend and backend
+    and mounts your source code, so saved changes reload live. There is no
+    production setup yet.
+</Aside>
+
+## Add sample data
+
+A fresh database has no challenges or teams. Four SQL files in `backend/seed` fill it with something that looks like a live event. Run them from the repository root, in this order:
+
+```sh
+for f in challenges users teams solves; do
+  docker compose exec -T database psql -U openctf -d openctf < backend/seed/$f.sql
+done
+```
+
+| File             | Adds                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| `challenges.sql` | 20 visible challenges across every category                                          |
+| `users.sql`      | `dev_admin`, `dev_maintainer` and 13 players such as `alice_ctf`, one of them banned |
+| `teams.sql`      | Teams in different states: one full, one banned, one hidden                          |
+| `solves.sql`     | Solves spread over a few days, with scores recalculated                              |
+
+Each file runs in one transaction and skips what already exists, so running them again is safe.
+
+<Aside type="danger" title="Development only">
+    Every seeded user shares the published password `dev-password-123`,
+    including `dev_admin`. Never load the seed files into a database that other
+    people can reach.
+</Aside>
+
+## Next
+
+<LinkCard
+    title="Run your first event"
+    description="Set the name, dates, rules and theme, then let players in."
+    href="../first-event/"
+/>

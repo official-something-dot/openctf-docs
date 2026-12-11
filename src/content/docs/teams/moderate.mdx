@@ -1,0 +1,62 @@
+---
+title: Moderate teams
+description: Rename, hide, ban and delete teams.
+sidebar:
+    order: 4
+---
+
+import { Aside, Tabs, TabItem } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+
+Admins moderate teams from the **Teams** tab of the admin area, using the **Admin** link in the navbar. It lists every team, including hidden and banned ones. Everyone else gets a 404 page. For what hidden and banned mean, see [Teams and players](../../getting-started/concepts/#teams-and-players).
+
+<Shot
+    name="admin-teams"
+    alt="Admin teams page"
+    region={[24, 176, 1504, 386]}
+    caption="One row per team: invite code, points and the four actions"
+/>
+
+## Actions
+
+Each row has four buttons.
+
+| Icon   | Effect                                                                                                                                            |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pencil | Rename the team. Names are 3 to 32 characters and unique regardless of case                                                                       |
+| Eye    | Hide the team, or show it again. A hidden team leaves the public team list, the rankings and the recent solves. Its members keep using it         |
+| Ban    | Ban the team. It can no longer submit flags or change its roster, though its members can still see their team page. The same button lifts the ban |
+| Bin    | Delete the team. Its members are left without a team                                                                                              |
+
+The copy button next to a row's invite code copies it, so you can hand it to a player.
+
+## Find a team
+
+Search by name, or use the **All**, **Visible**, **Hidden** and **Banned** filters. The counter shows how many of all teams are listed.
+
+<Tabs>
+    <TabItem label="Hidden">
+        <Shot
+            name="admin-teams-hidden"
+            alt="Hidden teams"
+            region={[24, 176, 1504, 386]}
+        />
+    </TabItem>
+    <TabItem label="Banned">
+        <Shot
+            name="admin-teams-banned"
+            alt="Banned teams"
+            region={[24, 176, 1504, 386]}
+        />
+    </TabItem>
+</Tabs>
+
+## From the command palette
+
+Every action is also in the [command palette](../../interface/command-palette/). Press <kbd>Ctrl</kbd> + <kbd>K</kbd>, find the team and press <kbd>Tab</kbd>.
+
+<Aside type="note">
+    The page shows member counts, not member lists. Kicking a member or changing
+    a captain exists in the API but has no buttons yet. See the
+    [API](../../api/teams/).
+</Aside>

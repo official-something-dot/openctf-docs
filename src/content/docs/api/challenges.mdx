@@ -1,0 +1,494 @@
+---
+title: Challenges API
+description: List, read and solve challenges, and download their files.
+sidebar:
+    label: Challenges
+    order: 2
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Endpoint from "../../../components/Endpoint.astro";
+
+The challenge routes let a client browse the challenges an event publishes, see who solved them, download their attachments and submit flags. The challenge list, the challenge page and the flag field in the web interface are built on exactly these routes. A typical script lists the challenges, reads one, and submits a flag for it.
+
+Every route here needs a signed-in account, so the `curl` examples read the session cookie from `cookies.txt`. [Sign in first](../authentication/) and save it with `-c cookies.txt`. The examples talk to the backend directly on `http://localhost:8000`.
+
+## Who can call what
+
+Players only see **visible** challenges (`is_visible` is `true`), and only while the event is running or after it has ended. The [event phases](../../getting-started/concepts/) come from the event dates. Maintainers and admins can read every challenge at any time.
+
+| Situation                                 | Reading challenges                                                             | Submitting flags                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------- |
+| Before the event starts                   | Refused for players with `403`                                                 | Refused with `403`                      |
+| While the event runs                      | Allowed                                                                        | Allowed, but only for players in a team |
+| After the event ends                      | Allowed                                                                        | Refused with `403`                      |
+| Banned player, or member of a banned team | Banned players are refused everything. Members of a banned team can still read | Refused with `403`                      |
+
+A visitor who is not signed in always gets `401`. The event window comes from the [event settings](../settings/).
+
+## The challenge object
+
+The list, single-challenge and admin routes all return the same object.
+
+```json
+{
+    "id": "1218a565-1342-4fc0-b821-28d9cfffaf5b",
+    "title": "ret2libc Classic",
+    "description": "Classic return-to-libc exploit.",
+    "author": "arch",
+    "points": 150,
+    "category": "pwn",
+    "difficulty": "Easy",
+    "solves": 9,
+    "connection_info": "nc pwn.openctf.local 1337",
+    "files": [],
+    "docker_port": 80,
+    "is_visible": true,
+    "updated_at": "2026-12-08T00:45:03.380551Z"
+}
+```
+
+| Field             | Meaning                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| `id`              | The challenge ID, a UUID.                                                                                    |
+| `title`           | The name shown in the list.                                                                                  |
+| `description`     | The text in the challenge popup. Left out when empty.                                                        |
+| `author`          | Who wrote the challenge. Left out when empty.                                                                |
+| `points`          | What a solve is worth. Fixed per challenge.                                                                  |
+| `category`        | A lowercase slug such as `web`, `pwn` or `crypto`. The categories are whatever the challenges use.           |
+| `difficulty`      | `Easy`, `Medium`, `Hard` or `Insane`, capitalised as shown.                                                  |
+| `solves`          | How many solves the challenge has.                                                                           |
+| `connection_info` | Where a remote challenge lives, for example `nc host 1337`. Left out when empty.                             |
+| `files`           | Always `[]` in this list. Use [List a challenge's files](#list-a-challenges-files) for the real attachments. |
+| `docker_image`    | The image that runs the challenge. Left out when empty.                                                      |
+| `docker_port`     | The container port, `0` when none is set.                                                                    |
+| `is_visible`      | `false` for hidden challenges. Players never see those.                                                      |
+| `created_by_id`   | The user who created it. Left out when unknown.                                                              |
+| `updated_at`      | When the challenge last changed, as an RFC 3339 time.                                                        |
+
+No route returns a challenge's flags.
+
+## Read challenges
+
+### List challenges
+
+<Endpoint method="GET" path="/api/challenges" who="Signed in" />
+
+Returns every visible challenge, ordered by category, then points, then title. Use the query parameters to narrow the list and change its order. The answer is a plain array, with no paging.
+
+**Request**
+
+All parameters are optional and go in the query string. A value that is malformed, or a parameter that is not listed, is ignored rather than rejected.
+
+| Parameter    | Type    | Rules                                                                                                                                  |
+| ------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `q`          | string  | A case-insensitive search. A challenge matches when its title contains the text.                                                       |
+| `cat`        | string  | An exact, case-sensitive category slug such as `web`. `all` means no category filter.                                                  |
+| `author`     | string  | An exact author name.                                                                                                                  |
+| `status`     | string  | `solved` keeps the challenges your team has solved, `unsolved` the ones it has not. If you are not in a team, it uses your own solves. |
+| `diff`       | string  | One or more difficulties separated by commas, for example `easy,hard`. The match ignores case.                                         |
+| `min`, `max` | integer | Keeps challenges worth at least `min` and at most `max` points.                                                                        |
+| `fresh`      | boolean | `1` or `true` keeps only challenges nobody has solved yet.                                                                             |
+| `remote`     | boolean | `1` or `true` keeps only challenges with `connection_info` or a `docker_image`.                                                        |
+| `files`      | boolean | `1` or `true` keeps only challenges whose `files` array is not empty.                                                                  |
+| `sort`       | string  | `title`, `category`, `solves`, `points` or `difficulty`. Ties keep the default order. An unknown key keeps the default order.          |
+| `desc`       | boolean | `1` or `true` reverses the order. Without a valid `sort` it reverses the default order.                                                |
+
+`difficulty` sorts as `Easy`, `Medium`, `Hard`, `Insane`, not alphabetically.
+
+**Response**
+
+```json
+[
+    {
+        "id": "eeef3465-7b65-45d5-8a72-486de10ba6e0",
+        "title": "Idle No More",
+        "description": "Submit the flag. Yes, really.",
+        "author": "arch",
+        "points": 50,
+        "category": "afk",
+        "difficulty": "Easy",
+        "solves": 13,
+        "files": [],
+        "docker_port": 80,
+        "is_visible": true,
+        "updated_at": "2026-12-08T00:45:03.380551Z"
+    }
+]
+```
+
+**Errors**
+
+| Status | When                                                                       |
+| ------ | -------------------------------------------------------------------------- |
+| `401`  | You are not signed in.                                                     |
+| `403`  | Your account is banned, or the event has not started and you are a player. |
+
+```sh
+curl -s -b cookies.txt 'http://localhost:8000/api/challenges?diff=easy&status=unsolved&sort=points&desc=1'
+```
+
+<Aside type="caution" title="The files filter matches nothing yet">
+    The `files` array in the list is not filled in, so `files=1` returns an
+    empty list today. Ask for a single challenge's files with [List a
+    challenge's files](#list-a-challenges-files) instead.
+</Aside>
+
+### Get a challenge
+
+<Endpoint method="GET" path="/api/challenges/{id}" who="Signed in" />
+
+Returns one challenge. Call it when you want the details of a challenge you already know the ID of, for example to open a link such as `/challenges?open=<id>`.
+
+**Request**
+
+| Parameter | Type       | Rules             |
+| --------- | ---------- | ----------------- |
+| `id`      | path, UUID | The challenge ID. |
+
+**Response**
+
+A [challenge object](#the-challenge-object).
+
+```json
+{
+    "id": "1218a565-1342-4fc0-b821-28d9cfffaf5b",
+    "title": "ret2libc Classic",
+    "description": "Classic return-to-libc exploit.",
+    "author": "arch",
+    "points": 150,
+    "category": "pwn",
+    "difficulty": "Easy",
+    "solves": 9,
+    "connection_info": "nc pwn.openctf.local 1337",
+    "files": [],
+    "docker_port": 80,
+    "is_visible": true,
+    "updated_at": "2026-12-08T00:45:03.380551Z"
+}
+```
+
+**Errors**
+
+| Status | When                                                                            |
+| ------ | ------------------------------------------------------------------------------- |
+| `401`  | You are not signed in.                                                          |
+| `403`  | Your account is banned, or the event has not started and you are a player.      |
+| `404`  | `Challenge not found`: no such challenge, or it is hidden and you are a player. |
+| `422`  | `Invalid id`: the ID is not a UUID.                                             |
+
+```sh
+curl -s -b cookies.txt http://localhost:8000/api/challenges/1218a565-1342-4fc0-b821-28d9cfffaf5b
+```
+
+### Count your solved challenges
+
+<Endpoint method="GET" path="/api/challenges/stats" who="Signed in" />
+
+Returns how many of the visible challenges you have solved, and how many there are. The progress card at the top of the challenge page uses it. Solves count for your whole team, or for you alone when you are not in a team.
+
+**Response**
+
+```json
+{ "solved": 5, "total": 20 }
+```
+
+| Field    | Meaning                                      |
+| -------- | -------------------------------------------- |
+| `solved` | The visible challenges your team has solved. |
+| `total`  | The visible challenges.                      |
+
+**Errors**
+
+| Status | When                                                                       |
+| ------ | -------------------------------------------------------------------------- |
+| `401`  | You are not signed in.                                                     |
+| `403`  | Your account is banned, or the event has not started and you are a player. |
+
+```sh
+curl -s -b cookies.txt http://localhost:8000/api/challenges/stats
+```
+
+### List recent solves
+
+<Endpoint method="GET" path="/api/challenges/recent-solves" who="Signed in" />
+
+Returns the latest solves across the whole event, newest first. Use it to fill a feed when a page opens, then keep it current with the [live stream](../scoreboard/#stream-live-events). Each item has the same shape as the live `solve` event.
+
+Solves by banned players, solves by members of hidden teams, and solves of hidden challenges are left out.
+
+**Request**
+
+| Parameter | Type           | Rules                                                                                              |
+| --------- | -------------- | -------------------------------------------------------------------------------------------------- |
+| `limit`   | integer, query | 1 to 50, default 12. A value that is missing, not a number or outside that range falls back to 12. |
+
+**Response**
+
+```json
+[
+    {
+        "challenge_id": "01c66a2b-99e2-467e-8927-c6c938017490",
+        "challenge": "Heap Havoc",
+        "category": "pwn",
+        "points": 350,
+        "user_id": "481f4283-394b-4eff-877c-73734e8cb5e4",
+        "username": "bob_ctf",
+        "team_id": "b9eb90a5-07c8-437a-b348-79926335eef3",
+        "team": "Alpha Squad",
+        "solved_at": "2026-12-11T03:18:59.772924Z"
+    }
+]
+```
+
+| Field                                             | Meaning                                                |
+| ------------------------------------------------- | ------------------------------------------------------ |
+| `challenge_id`, `challenge`, `category`, `points` | The challenge that was solved.                         |
+| `user_id`, `username`                             | The player who submitted the flag.                     |
+| `team_id`, `team`                                 | The player's team. `null` when they are not in a team. |
+| `solved_at`                                       | When the flag was accepted.                            |
+
+**Errors**
+
+| Status | When                                                                       |
+| ------ | -------------------------------------------------------------------------- |
+| `401`  | You are not signed in.                                                     |
+| `403`  | Your account is banned, or the event has not started and you are a player. |
+
+```sh
+curl -s -b cookies.txt 'http://localhost:8000/api/challenges/recent-solves?limit=5'
+```
+
+### List who solved a challenge
+
+<Endpoint method="GET" path="/api/challenges/{id}/solves" who="Signed in" />
+
+Returns every solve of one challenge, oldest first. It feeds the **Solves** tab in the challenge popup.
+
+**Request**
+
+| Parameter | Type       | Rules             |
+| --------- | ---------- | ----------------- |
+| `id`      | path, UUID | The challenge ID. |
+
+**Response**
+
+```json
+[
+    {
+        "uid": "44e14d9b-7510-4a2e-8a0e-8891b941f094",
+        "username": "byteme_1",
+        "team_id": "a090b447-dcf2-420f-bd29-1d6898d518ef",
+        "team": "byte_me",
+        "solved_at": "2026-12-06T06:39:19.094121Z"
+    }
+]
+```
+
+| Field             | Meaning                                                                   |
+| ----------------- | ------------------------------------------------------------------------- |
+| `uid`, `username` | The player who solved it.                                                 |
+| `team_id`, `team` | The player's team. `null` when they have no team or their team is hidden. |
+| `solved_at`       | When the flag was accepted.                                               |
+
+**Errors**
+
+| Status | When                                                                            |
+| ------ | ------------------------------------------------------------------------------- |
+| `401`  | You are not signed in.                                                          |
+| `403`  | Your account is banned, or the event has not started and you are a player.      |
+| `404`  | `Challenge not found`: no such challenge, or it is hidden and you are a player. |
+| `422`  | `Invalid id`: the ID is not a UUID.                                             |
+
+```sh
+curl -s -b cookies.txt http://localhost:8000/api/challenges/1218a565-1342-4fc0-b821-28d9cfffaf5b/solves
+```
+
+## Challenge files
+
+### List a challenge's files
+
+<Endpoint method="GET" path="/api/challenges/{id}/files" who="Signed in" />
+
+Returns the attachments of one challenge, ordered by file name. Each item is the information you need to call [Download a file](#download-a-file).
+
+**Request**
+
+| Parameter | Type       | Rules             |
+| --------- | ---------- | ----------------- |
+| `id`      | path, UUID | The challenge ID. |
+
+**Response**
+
+A challenge with no attachments answers `[]`. With attachments, each item looks like this:
+
+```json
+[
+    {
+        "id": "7f0c2a52-4e0b-4b7c-9a3e-0c1d5a1d9b11",
+        "challenge_id": "1218a565-1342-4fc0-b821-28d9cfffaf5b",
+        "filename": "vuln.zip",
+        "filepath": "1218a565/vuln.zip",
+        "updated_at": "2026-12-08T00:45:03.380551Z"
+    }
+]
+```
+
+| Field          | Meaning                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `id`           | The file ID. Use it in the download route.                                                                   |
+| `challenge_id` | The challenge the file belongs to.                                                                           |
+| `filename`     | The name the browser saves the file as.                                                                      |
+| `filepath`     | Where the backend stores the file, relative to its files folder. It is not a URL, so use the download route. |
+| `updated_at`   | When the file was uploaded.                                                                                  |
+
+**Errors**
+
+| Status | When                                                                            |
+| ------ | ------------------------------------------------------------------------------- |
+| `401`  | You are not signed in.                                                          |
+| `403`  | Your account is banned, or the event has not started and you are a player.      |
+| `404`  | `Challenge not found`: no such challenge, or it is hidden and you are a player. |
+| `422`  | `Invalid id`: the ID is not a UUID.                                             |
+
+```sh
+curl -s -b cookies.txt http://localhost:8000/api/challenges/1218a565-1342-4fc0-b821-28d9cfffaf5b/files
+```
+
+### Download a file
+
+<Endpoint
+    method="GET"
+    path="/api/challenges/{id}/files/{fid}"
+    who="Signed in"
+/>
+
+Streams one attachment as a download. The answer is the raw file, not JSON.
+
+The backend sends `Content-Disposition: attachment` with the file's name, `Content-Type: application/octet-stream` and `X-Content-Type-Options: nosniff`, so a browser saves the file instead of opening it. It also supports range requests and conditional requests, so an interrupted download can resume.
+
+**Request**
+
+| Parameter | Type       | Rules                                                             |
+| --------- | ---------- | ----------------------------------------------------------------- |
+| `id`      | path, UUID | The challenge ID.                                                 |
+| `fid`     | path, UUID | The file ID from the file list. It must belong to that challenge. |
+
+**Errors**
+
+| Status | When                                                                                                                                     |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `401`  | You are not signed in.                                                                                                                   |
+| `403`  | Your account is banned, or the event has not started and you are a player.                                                               |
+| `404`  | `Challenge not found` for an unknown or hidden challenge. `File not found` when the file is not on this challenge or is missing on disk. |
+| `422`  | `Invalid id` or `Invalid fid`: the value is not a UUID.                                                                                  |
+
+```sh
+curl -b cookies.txt -OJ http://localhost:8000/api/challenges/1218a565-1342-4fc0-b821-28d9cfffaf5b/files/7f0c2a52-4e0b-4b7c-9a3e-0c1d5a1d9b11
+```
+
+## Submit a flag
+
+<Endpoint
+    method="POST"
+    path="/api/challenges/submit"
+    who="Signed in, in a team"
+/>
+
+Checks a flag and, when it is right, records the solve for you and your team. Call it from the flag field in the challenge popup, or from the flag field above the list.
+
+**Request**
+
+A JSON body.
+
+| Field          | Type         | Required | Rules                                                                                                                 |
+| -------------- | ------------ | -------- | --------------------------------------------------------------------------------------------------------------------- |
+| `flag`         | string       | Yes      | The flag as the player typed it. Surrounding spaces are removed, and the rest must match exactly, including case.     |
+| `challenge_id` | string, UUID | No       | Check the flag against this challenge only. When it is left out, the flag is checked against every visible challenge. |
+
+Only visible challenges are checked, and the event must be running. You must be in a team.
+
+**Response**
+
+A wrong flag, a flag of a hidden challenge, or a flag that does not belong to `challenge_id` all answer `200` with `correct` set to `false`:
+
+```json
+{ "correct": false, "challenge_id": null, "points": 0 }
+```
+
+A right flag for a challenge your team had not solved yet:
+
+```json
+{
+    "correct": true,
+    "challenge_id": "1218a565-1342-4fc0-b821-28d9cfffaf5b",
+    "points": 150
+}
+```
+
+A right flag for a challenge you or your team already solved is still `correct`, but nothing changes:
+
+```json
+{
+    "correct": true,
+    "challenge_id": "1218a565-1342-4fc0-b821-28d9cfffaf5b",
+    "points": 0
+}
+```
+
+| Field          | Meaning                                                                        |
+| -------------- | ------------------------------------------------------------------------------ |
+| `correct`      | Whether the flag matched a challenge.                                          |
+| `challenge_id` | The challenge the flag belongs to. `null` when `correct` is `false`.           |
+| `points`       | The points added to your score. `0` when the flag was wrong or already solved. |
+
+A new solve does four things in one step: it records the solve for you and your team, adds the challenge's points to your score, adds one to the challenge's `solves`, and sends a `solve` event on the [live stream](../scoreboard/#stream-live-events). A repeat solve does none of these.
+
+**Errors**
+
+| Status | When                                                                                     |
+| ------ | ---------------------------------------------------------------------------------------- |
+| `400`  | `Flag is required`: the flag is empty or only spaces.                                    |
+| `401`  | You are not signed in.                                                                   |
+| `403`  | You are banned, your team is banned, you are not in a team, or the event is not running. |
+| `422`  | `Invalid request body`: the body is not valid JSON, or `challenge_id` is not a UUID.     |
+| `429`  | `Too many flag submissions, try again in a minute`: see below.                           |
+
+Each player may send 10 submissions in a burst, after which one more is allowed about every 6 seconds. A rejected request does not count, so waiting a few seconds is enough to try again.
+
+Replace the highlighted flag with the one you found.
+
+```sh "CTF{example_flag_value}"
+curl -s -b cookies.txt -H 'Content-Type: application/json' \
+  -d '{"flag": "CTF{example_flag_value}", "challenge_id": "1218a565-1342-4fc0-b821-28d9cfffaf5b"}' \
+  http://localhost:8000/api/challenges/submit
+```
+
+## Admin routes
+
+These routes mirror the player routes for the admin pages. They return the same [challenge object](#the-challenge-object) and the same file list, but they include hidden challenges and ignore the event window.
+
+| Route                                        | Who   | What it returns                                                                                                                             |
+| -------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/admin/challenges`                  | Admin | Every challenge, including hidden ones. It takes the same filters as [List challenges](#list-challenges), and `q` also searches the author. |
+| `GET /api/admin/challenges/{id}`             | Admin | One challenge, hidden or not.                                                                                                               |
+| `GET /api/admin/challenges/{id}/files`       | Admin | The challenge's files.                                                                                                                      |
+| `GET /api/admin/challenges/{id}/files/{fid}` | Admin | One file as a download.                                                                                                                     |
+
+Maintainers can open the list route too, but they only get the challenges they created. Every other signed-in user gets `403`, and a visitor gets `401`. The errors on the single-challenge and file routes match their player versions, and a missing challenge answers `404`.
+
+```sh
+curl -s -b admin-cookies.txt http://localhost:8000/api/admin/challenges
+```
+
+<Aside>
+    Creating, editing and deleting challenges has no routes yet. See [Not built
+    yet](../../reference/roadmap/).
+</Aside>
+
+## See also
+
+- [Scoreboard and live events](../scoreboard/)
+- [Teams API](../teams/)
+- [Authentication](../authentication/)
+- [Browse and filter challenges](../../challenges/browse-and-filter/)

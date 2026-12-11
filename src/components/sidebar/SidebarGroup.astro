@@ -1,0 +1,142 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import { iconFor } from './icons';
+
+interface Props {
+	label: string | null;
+	links: { href: string; label: string; isCurrent: boolean }[];
+}
+
+const { label, links } = Astro.props;
+---
+
+<details class="group" open={links.some((link) => link.isCurrent)}>
+	<summary>
+		<span class="label">{label}</span>
+		<Icon name="down-caret" class="caret" size="0.875rem" />
+	</summary>
+	<ul>
+		{
+			links.map((link) => (
+				<li>
+					<a href={link.href} aria-current={link.isCurrent ? 'page' : undefined}>
+						<span class="tile">
+							<Icon name={iconFor(link.href)} size="0.8125rem" />
+						</span>
+						<span class="text">{link.label}</span>
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</details>
+
+<style>
+	[data-hidden] {
+		display: none;
+	}
+
+	summary,
+	a {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: 0.5rem;
+		color: var(--dim);
+		transition:
+			color 100ms,
+			background-color 100ms;
+	}
+	summary:hover,
+	a:hover {
+		background-color: var(--wash-4);
+	}
+	summary:focus-visible,
+	a:focus-visible {
+		outline: 1px solid color-mix(in oklab, var(--accent-color) 60%, transparent);
+	}
+
+	summary {
+		justify-content: space-between;
+		padding: 0.5rem;
+		cursor: pointer;
+		user-select: none;
+		list-style: none;
+	}
+	summary::marker,
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary:hover {
+		color: var(--soft);
+	}
+
+	.label {
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.03em;
+	}
+
+	.caret {
+		flex-shrink: 0;
+		transition: transform 100ms;
+	}
+	details:not([open]) .caret {
+		transform: rotate(-90deg);
+	}
+
+	details[open] > ul {
+		margin-block: 0.25rem 0.5rem;
+	}
+
+	ul {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	a {
+		padding: 0.25rem;
+		padding-inline-end: 0.5rem;
+		font-size: 0.8125rem;
+		letter-spacing: 0.03em;
+		text-decoration: none;
+	}
+	a:hover {
+		color: var(--strong);
+	}
+	a[aria-current='page'] {
+		color: var(--text-color);
+		background-color: var(--accent-20);
+	}
+
+	.tile {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		width: 1.875rem;
+		height: 1.875rem;
+		border-radius: 0.375rem;
+		background-color: var(--elevated-color);
+		color: var(--dim);
+		transition:
+			color 100ms,
+			background-color 100ms;
+	}
+	a:hover .tile {
+		color: var(--strong);
+	}
+	a[aria-current='page'] .tile {
+		color: var(--accent-color);
+		background-color: color-mix(in oklab, var(--accent-color) 18%, var(--elevated-color));
+	}
+
+	.text {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+</style>

@@ -1,0 +1,88 @@
+---
+title: Browse and filter
+description: Read the challenge list, search it and narrow it down.
+sidebar:
+    order: 1
+---
+
+import Shot from "../../../components/Shot.astro";
+import ShotRow from "../../../components/ShotRow.astro";
+
+This page lists every challenge players can see. Use it to find something to solve and to submit flags. Players can read challenges while the event is running and after it has ended, but not before it starts. See [the event and its phases](../../getting-started/concepts/#the-event-and-its-phases).
+
+<Shot
+    name="challenges"
+    alt="Challenge list"
+    region={[240, 84, 1300, 471]}
+    caption="The stat cards, the toolbar and the first rows"
+/>
+
+## Reading the page
+
+The **stat cards** at the top show:
+
+- **Time left**, with the end time of the event. Before the event it says **Starts in**, and after it **Ended**.
+- **Progress**, how many of the challenges your team has solved.
+- **You**, your rank among all players and your points, with how many points you are ahead or behind.
+- **Team**, the same for your team among all teams.
+
+The **sidebar** on the left lists the categories, which come from the challenges themselves. Each has a count and a bar for how many of its challenges are solved. Pick one to narrow the list. **All** shows everything.
+
+Below the stat cards are the filter button, the search box and the flag field, then the list. Each row shows the title, category, solves, points and difficulty. **Solves** is how many teams have solved the challenge. Challenges your team has solved move to a **Solved** group at the bottom of the list. Click its heading to fold it away or open it again.
+
+## Search
+
+Type in the search box and the list narrows as you type. Typing does not reload the page or take focus away from the box.
+
+<Shot
+    name="challenges-search-in-action"
+    alt="Searching challenges"
+    region={[240, 262, 1300, 520]}
+    caption="Challenges you have solved collect under Solved"
+/>
+
+## Filters
+
+Open the **filter button** next to the search box.
+
+<ShotRow>
+    <Shot
+        name="challenges-filtering"
+        alt="Filter menu"
+        region={[240, 262, 480, 780]}
+        caption="Every filter at rest"
+    />
+    <Shot
+        name="challenges-filtering-in-action"
+        alt="Filters applied"
+        region={[240, 262, 480, 780]}
+        caption="Unsolved and Easy: 9 of 20"
+    />
+</ShotRow>
+
+The menu has **Status** (All, Unsolved or Solved), **Difficulty** (pick one or more), **Author** (a drop-down), **Points** (a minimum and a maximum) and three checkboxes: **Nobody has solved it yet**, **Needs a connection** and **Has files to download**. A badge on the button counts the active filters, and **Clear filters** resets them. The line at the bottom shows how many challenges match.
+
+The filters live in the address bar, so a filtered view is a link you can share. `/challenges?diff=easy&status=unsolved` opens the easy challenges your team has not solved. Each filter has its own parameter:
+
+| Parameter      | Values                                                                           |
+| -------------- | -------------------------------------------------------------------------------- |
+| `status`       | `solved` or `unsolved`                                                           |
+| `diff`         | `easy`, `medium`, `hard` or `insane`, comma separated                            |
+| `cat`          | A category name                                                                  |
+| `author`       | An author name                                                                   |
+| `min`, `max`   | A points range                                                                   |
+| `sort`, `desc` | `title`, `category`, `solves`, `points` or `difficulty`, and `desc=1` to reverse |
+
+## While it loads
+
+If the server is slow, a skeleton of the real layout appears after a short delay, so the cards do not jump when the data arrives.
+
+<Shot
+    name="loading-skeleton"
+    alt="Loading skeleton"
+    region={[0, 70, 1552, 560]}
+/>
+
+## Next
+
+Click a challenge to open its popup, then follow [Solve challenges](../solve-challenges/).

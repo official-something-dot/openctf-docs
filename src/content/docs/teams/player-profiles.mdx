@@ -1,0 +1,54 @@
+---
+title: Player profiles
+description: See a player's score, their team and every challenge they solved.
+sidebar:
+    order: 5
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+
+Every player has a profile page. It shows their score, their team and every challenge they have solved. Any signed-in player can open anyone's profile, and the page is the same for everyone.
+
+<Shot
+    name="player-profile"
+    alt="Player profile"
+    region={[0, 70, 1552, 720]}
+    caption="A player's profile, with the newest solve first"
+/>
+
+## What the profile shows
+
+- **The header** has the player's avatar, name, points and number of solves.
+- **The team** is shown as a button with the team name. It opens that team in [Scout other teams](../scout/). A player without a team shows **No team**. A player whose team is hidden by an admin also shows **No team**.
+- **Solves** lists every challenge the player solved, newest first. Each row has the category, the challenge title, the points and how long ago it was solved. Hover the time to see the exact date and time.
+
+Click a solve to open that challenge. A player with no solves shows **No solves yet**.
+
+<Aside>
+    The list only includes challenges that are visible to players. Solves of
+    hidden challenges are left out.
+</Aside>
+
+## How to open a profile
+
+Player names are links in most places. Click one to open the profile.
+
+| Where                                                            | What to click                                                 |
+| ---------------------------------------------------------------- | ------------------------------------------------------------- |
+| Your team page                                                   | A member in the member list, or a name in **Recent activity** |
+| Scout other teams                                                | A name in the team's **Recent activity**                      |
+| Scoreboard                                                       | A row in the **Players** list                                 |
+| Projector view                                                   | A name in the **Top players** podium or in **Recent solves**  |
+| A challenge                                                      | A name in the **Solves** tab                                  |
+| The small message that slides in when someone solves a challenge | The name of the player who solved it                          |
+
+A profile lives at `/teams?member=<id>`, so you can also link to it.
+
+## Going back
+
+**Back** returns you to the page you came from. If you opened the profile straight from a link, **Back** takes you to the **Teams** page.
+
+## Banned players
+
+A banned player has no profile. Opening it shows **User not found** and a **Back** button.

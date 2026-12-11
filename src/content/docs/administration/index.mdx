@@ -1,0 +1,38 @@
+---
+title: Administration
+description: What admins can do and how the admin pages are laid out.
+sidebar:
+    label: Overview
+    order: 0
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+
+Admins, the organisers who run the event, use the **Admin** link in the navbar. Everyone else, maintainers included, gets a page not found error (404) on those pages.
+
+<Shot
+    name="admin-teams"
+    alt="Admin teams page"
+    region={[0, 0, 820, 150]}
+    caption="The section tabs sit under the navbar on every admin page"
+/>
+
+## The sections
+
+| Tab                                 | Use it to                                                                                |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| [Config](./event-settings/)         | Set the name, dates, team size, registration, rules and theme                            |
+| [Teams](../teams/moderate/)         | Rename, hide, ban or delete teams                                                        |
+| [Challenges](../challenges/manage/) | See every challenge, including hidden ones                                               |
+| Status                              | A placeholder for challenge containers, which are [not built yet](../reference/roadmap/) |
+
+## Roles
+
+OpenCTF has three roles: **user**, **maintainer** and **admin**. A policy file the backend checks on every request decides what each role may do. See [Roles and permissions](../accounts/roles-and-permissions/).
+
+<Aside>
+    The `admin` account is created the first time the backend starts, from
+    `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Change the password on the Account page
+    after you sign in.
+</Aside>

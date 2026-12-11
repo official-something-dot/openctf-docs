@@ -1,0 +1,71 @@
+.content-panel {
+    border-top: none;
+    padding-block: 2rem;
+}
+
+.content-panel + .content-panel {
+    padding-top: 0;
+}
+
+h1#_top {
+    margin-top: 0;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text-color);
+}
+
+.sl-markdown-content :is(h2, h3, h4) {
+    font-weight: 700;
+    letter-spacing: -0.005em;
+    color: var(--text-color);
+}
+
+.sl-markdown-content .sl-heading-wrapper.level-h2 {
+    margin-top: 3rem;
+}
+
+.sl-markdown-content .sl-heading-wrapper.level-h3,
+.sl-markdown-content .sl-heading-wrapper.level-h4 {
+    margin-top: 2rem;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+    text-decoration: none;
+    transition: color 100ms;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+}
+
+.sl-markdown-content strong {
+    color: var(--text-color);
+}
+
+.sl-markdown-content :not(pre) > code {
+    border: none;
+    border-radius: 0.25rem;
+    padding: 0.125rem 0.25rem;
+    background-color: var(--wash-10);
+    color: var(--text-color);
+    font-size: 0.85em;
+}
+
+.sl-markdown-content :is(ul, ol):not(.sl-steps, :where(.not-content *)) {
+    padding-inline-start: 1.5rem;
+}
+
+.sl-markdown-content li > :last-child:is(p, div, table, figure, ul, ol) {
+    margin-bottom: 1rem;
+}
+
+.sl-markdown-content
+    li:last-child
+    > :last-child:is(p, div, table, figure, ul, ol) {
+    margin-bottom: 0;
+}
+
+.sl-markdown-content li::marker {
+    color: var(--dim);
+}

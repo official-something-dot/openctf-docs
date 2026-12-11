@@ -1,0 +1,203 @@
+---
+title: Scoreboard API
+description: Score history, player rankings and the live stream of solves.
+sidebar:
+    label: Scoreboard
+    order: 3
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Endpoint from "../../../components/Endpoint.astro";
+
+The scoreboard needs three things: how every team's score developed over time, how the players rank, and a way to hear about new solves the moment they happen. This page covers the routes for all three. The projector view and the toasts in the corner of the interface are built on them.
+
+Every route needs a signed-in account, so the `curl` examples read the session cookie from `cookies.txt`. [Sign in first](../authentication/) and save it with `-c cookies.txt`. The examples talk to the backend directly on `http://localhost:8000`.
+
+<Aside>
+    The team ranking itself, with each team's `score` and `rank`, comes from
+    [List teams](../teams/). `GET /api/scoreboard` below is the score history
+    that the chart draws, not a ranked list.
+</Aside>
+
+## Get the score history
+
+<Endpoint method="GET" path="/api/scoreboard" who="Signed in" />
+
+Returns the score of the leading teams after every solve, so a client can draw a score-over-time chart. It takes no parameters.
+
+It covers the 10 teams with the highest scores, in that order. Hidden teams are left out, and so is any team that has not solved anything yet.
+
+**Response**
+
+An array with one item per team.
+
+```json
+[
+    {
+        "team_id": "b121fd9d-aab9-492c-81af-aca85a62ade5",
+        "team_name": "Segfault Society",
+        "points": [
+            { "at": "2026-12-05T04:43:11.094121Z", "score": 10 },
+            { "at": "2026-12-05T09:39:51.094121Z", "score": 60 },
+            { "at": "2026-12-05T15:08:07.094121Z", "score": 160 }
+        ]
+    }
+]
+```
+
+| Field                  | Meaning                                                         |
+| ---------------------- | --------------------------------------------------------------- |
+| `team_id`, `team_name` | The team.                                                       |
+| `points`               | One entry per solve, oldest first.                              |
+| `points[].at`          | When the solve was accepted.                                    |
+| `points[].score`       | The team's total score right after that solve. It only goes up. |
+
+The list ends at each team's last solve. To draw a line up to the present, extend it from the last point yourself.
+
+**Errors**
+
+| Status | When                   |
+| ------ | ---------------------- |
+| `401`  | You are not signed in. |
+
+```sh
+curl -s -b cookies.txt http://localhost:8000/api/scoreboard
+```
+
+## Rank the players
+
+<Endpoint method="GET" path="/api/scoreboard/players" who="Signed in" />
+
+Returns players ordered by score, highest first. Players with the same score share a rank, and the next rank skips ahead. Scores of 300, 200, 200 and 100 are ranks 1, 2, 2 and 4.
+
+Banned players and members of hidden teams are left out. Players who are not in a team are included. Players with equal scores are ordered by username.
+
+**Request**
+
+| Parameter | Type           | Rules                   |
+| --------- | -------------- | ----------------------- |
+| `limit`   | integer, query | 1 to 1000, default 100. |
+
+**Response**
+
+```json
+[
+    {
+        "id": "3d407fb0-80a3-413b-8872-2d8c8cd4e235",
+        "username": "planet_1",
+        "score": 1435,
+        "rank": 1
+    },
+    {
+        "id": "1e98a814-fe26-4376-b55e-ddf20f8e2680",
+        "username": "segfault_3",
+        "score": 1150,
+        "rank": 2
+    }
+]
+```
+
+| Field            | Meaning                                           |
+| ---------------- | ------------------------------------------------- |
+| `id`, `username` | The player.                                       |
+| `score`          | The points of every challenge this player solved. |
+| `rank`           | The position, with ties sharing a rank.           |
+
+**Errors**
+
+| Status | When                                                                                         |
+| ------ | -------------------------------------------------------------------------------------------- |
+| `400`  | `limit must be an integer between 1 and 1000`: the value is not a number or is out of range. |
+| `401`  | You are not signed in.                                                                       |
+
+```sh
+curl -s -b cookies.txt 'http://localhost:8000/api/scoreboard/players?limit=10'
+```
+
+## Stream live events
+
+<Endpoint method="GET" path="/api/live" who="Signed in" />
+
+Opens a long-lived connection that the backend writes to whenever something happens. The connection stays open until you close it. Use it to show a new solve without asking again and again.
+
+It is a standard [server-sent events](https://developer.mozilla.org/docs/Web/API/Server-sent_events) stream, with `Content-Type: text/event-stream`. It works at any time for any signed-in player, including before the event starts.
+
+**What you receive**
+
+The stream starts with a comment line so you know it is open, then sends a `solve` event for every new solve:
+
+```text
+: connected
+
+event: solve
+data: {"challenge_id":"01c66a2b-99e2-467e-8927-c6c938017490","challenge":"Heap Havoc","category":"pwn","points":350,"user_id":"481f4283-394b-4eff-877c-73734e8cb5e4","username":"bob_ctf","team_id":"b9eb90a5-07c8-437a-b348-79926335eef3","team":"Alpha Squad","solved_at":"2026-12-11T03:18:59.772924Z"}
+
+: ping
+```
+
+| Line           | Meaning                                                                  |
+| -------------- | ------------------------------------------------------------------------ |
+| `: connected`  | Sent once when the stream opens.                                         |
+| `: ping`       | A comment sent every 25 seconds to keep the connection alive. Ignore it. |
+| `event: solve` | A flag was accepted for a challenge that the team had not solved before. |
+
+The data of a `solve` event is the same object as one item of [List recent solves](../challenges/#list-recent-solves):
+
+| Field                                             | Meaning                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------- |
+| `challenge_id`, `challenge`, `category`, `points` | The challenge that was solved.                                            |
+| `user_id`, `username`                             | The player who submitted the flag.                                        |
+| `team_id`, `team`                                 | The player's team. `null` when they have no team or their team is hidden. |
+| `solved_at`                                       | When the flag was accepted.                                               |
+
+Wrong flags and repeat solves send nothing.
+
+<Aside type="caution" title="Events are not replayed">
+    The stream only carries what happens while you are connected. A client that
+    connects late, or loses its connection, misses what came in between. Fill
+    the gap with [List recent solves](../challenges/#list-recent-solves) after
+    you connect. A client that reads too slowly can also lose events, because
+    the backend does not wait for it.
+</Aside>
+
+**Errors**
+
+| Status | When                    |
+| ------ | ----------------------- |
+| `401`  | You are not signed in.  |
+| `403`  | Your account is banned. |
+
+**Try it**
+
+```sh
+curl -N -b cookies.txt http://localhost:8000/api/live
+```
+
+In a browser page on the same site as the API, `EventSource` sends the session cookie for you and reconnects when the connection drops:
+
+```js
+const events = new EventSource("/api/live");
+
+events.addEventListener("solve", (event) => {
+    const solve = JSON.parse(event.data);
+    console.log(
+        `${solve.username} solved ${solve.challenge} for ${solve.points} points`,
+    );
+});
+```
+
+<Aside type="note" title="What the interface does">
+    The web interface reads the same stream with `fetch` instead of
+    `EventSource`, so it can refresh an expired session before it reconnects. It
+    waits 3 seconds after a drop and then connects again. Each `solve` event
+    becomes a toast in the corner, and the projector view puts it at the top of
+    its recent-solves list, which it first filled with [List recent
+    solves](../challenges/#list-recent-solves).
+</Aside>
+
+## See also
+
+- [Challenges API](../challenges/)
+- [Teams API](../teams/)
+- [Scoreboard](../../scoreboard/) and [Projector view](../../scoreboard/projector/)
+- [Authentication](../authentication/)

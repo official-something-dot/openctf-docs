@@ -1,0 +1,39 @@
+---
+title: Manage challenges
+description: The challenge list in the admin area.
+sidebar:
+    order: 3
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+
+Admins can open the **Challenges** tab in the admin area, using the **Admin** link in the navbar. It lists every challenge, including the ones hidden from players. Everyone else gets a 404 page.
+
+<Shot
+    name="admin-challenges"
+    alt="Admin challenge list"
+    region={[24, 176, 1504, 440]}
+    caption="Totals on top, then one row per challenge"
+/>
+
+## Reading the list
+
+The pills at the top count the total, visible and hidden challenges, the points on offer and the solves so far. Search by title or author, or switch between **All**, **Visible** and **Hidden**.
+
+| Column               | Shows                                             |
+| -------------------- | ------------------------------------------------- |
+| Title                | The name and the author                           |
+| Category, Difficulty | The same tags players see                         |
+| Points, Solves       | The value and how many teams solved it            |
+| Visibility           | Whether players can see it                        |
+| Remote               | Whether it needs a connection to a remote service |
+| Files                | How many attachments it has                       |
+| Updated              | When it last changed                              |
+
+<Aside type="caution" title="Read only for now">
+    Creating, editing and deleting challenges from the interface is not built
+    yet. Challenges come from the database, and the [seed
+    files](../../getting-started/installation/#add-sample-data) are the quickest
+    way to load a set. See [Not built yet](../../reference/roadmap/).
+</Aside>

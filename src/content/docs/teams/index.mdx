@@ -1,0 +1,39 @@
+---
+title: Teams
+description: Create or join a team, manage it as captain, scout your rivals and moderate teams.
+sidebar:
+    label: Overview
+    order: 0
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+A team is the unit that scores. When someone on a team solves a challenge, it counts for the whole team, and the scoreboard ranks teams. Every player creates a team or joins one with an invite code before they start solving. [Teams and players](../getting-started/concepts/#teams-and-players) has the rules.
+
+<CardGrid>
+    <LinkCard
+        title="Join or create a team"
+        description="Get into a team and read your team page."
+        href="./join-or-create/"
+    />
+    <LinkCard
+        title="Captain tools"
+        description="Rename the team, share the invite code and manage members."
+        href="./captain/"
+    />
+    <LinkCard
+        title="Scout other teams"
+        description="Compare any team with yours, category by category."
+        href="./scout/"
+    />
+    <LinkCard
+        title="Moderate teams"
+        description="Admins rename, hide, ban or delete teams."
+        href="./moderate/"
+    />
+    <LinkCard
+        title="Player profiles"
+        description="See a player's score, team and every challenge they solved."
+        href="./player-profiles/"
+    />
+</CardGrid>

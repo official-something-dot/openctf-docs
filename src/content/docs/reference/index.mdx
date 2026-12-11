@@ -1,0 +1,34 @@
+---
+title: Reference
+description: Configuration, troubleshooting and what is not built yet.
+sidebar:
+    label: Overview
+    order: 0
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+Look-up pages for people running or extending OpenCTF.
+
+<CardGrid>
+    <LinkCard
+        title="Configuration"
+        description="Environment variables for the backend, database and frontend."
+        href="./configuration/"
+    />
+    <LinkCard
+        title="Troubleshooting"
+        description="What common messages mean and what to do about them."
+        href="./troubleshooting/"
+    />
+    <LinkCard
+        title="API"
+        description="Every HTTP route the backend serves, with requests, responses and errors."
+        href="../api/"
+    />
+    <LinkCard
+        title="Not built yet"
+        description="Features that are planned but not available."
+        href="./roadmap/"
+    />
+</CardGrid>

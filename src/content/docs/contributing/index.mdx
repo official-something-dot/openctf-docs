@@ -1,0 +1,118 @@
+---
+title: Contributing
+description: How the OpenCTF repository fits together and how to run, change and test it.
+sidebar:
+    label: Overview
+    order: 0
+---
+
+import {
+    Aside,
+    CardGrid,
+    LinkCard,
+    Steps,
+    FileTree,
+} from "@astrojs/starlight/components";
+import RequestFlow from "../../../components/RequestFlow.astro";
+
+OpenCTF is one repository with three parts: a SvelteKit **frontend**, a Go **backend** and a PostgreSQL **database**. Docker Compose runs all three for development, and Docker with Compose is all you need to run the app. Go, Node and PostgreSQL run in containers. Running the backend tests and regenerating SQL code also need Go on your own machine, as the [backend page](./backend/) explains.
+
+<FileTree>
+
+- backend/ the Go API
+    - cmd/server/ the entrypoint
+    - internal/ one package per feature
+    - seed/ sample data for development databases
+    - docs/ the maintainers' notes for the backend
+- frontend/ the SvelteKit app
+    - src/routes/ pages and the proxy to the backend
+    - src/lib/ API calls, components and helpers
+    - src/styles/ global styles and the themes
+    - tests/ Playwright browser tests
+    - docs/ the maintainers' notes for the frontend
+- compose.yaml the development setup
+- .env.example the template for `.env.dev`
+
+</FileTree>
+
+## How a request travels
+
+The diagram shows the path a request takes. The steps below explain each hop.
+
+<RequestFlow />
+
+1. The browser calls `/api/...` on the frontend, on port 4000.
+2. The frontend's proxy, `src/routes/api/[...path]/+server.ts`, forwards the call to the backend. It passes on only the `content-type` and `accept` headers and the `session` and `refresh` cookies, and it adds `Secure` to the cookies it sets when the site is served over https.
+3. The backend, on port 8000, checks the session, asks the policy file whether the action is allowed, reads or writes PostgreSQL and answers with JSON. The policy file is the JSON list of permission rules in `backend/internal/policies/default.json`, explained in [Roles and permissions](../accounts/roles-and-permissions/).
+
+If the proxy cannot reach the backend it answers `502` with `Cannot reach the backend at <address>`. The address comes from the `BACKEND_URL` variable, which defaults to `http://backend:8000`.
+
+The pages render in the browser, so the frontend's Node server only serves the app and runs this proxy.
+
+## Run it
+
+<Steps>
+
+1. From the repository root, copy the template and fill it in. [Installation](../getting-started/installation/) lists the values.
+
+    ```sh
+    cp .env.example .env.dev
+    ```
+
+2. Start everything from the repository root.
+
+    ```sh
+    docker compose up
+    ```
+
+3. Open http://localhost:4000 for the frontend and http://localhost:8000 for the backend.
+
+</Steps>
+
+Compose builds the development stage of each image and mounts the source folders, so edits are picked up without a rebuild.
+
+| Service  | Image                | What it runs                   | Port |
+| -------- | -------------------- | ------------------------------ | ---- |
+| frontend | node 24 (alpine)     | `npm run dev`, with hot reload | 4000 |
+| backend  | golang 1.27.3        | `go run ./cmd/server`          | 8000 |
+| database | postgres 17 (alpine) | PostgreSQL, data in `db_data`  | none |
+
+<Aside>
+    The backend runs with `go run`, so restart it after a change with `docker
+    compose restart backend`. The frontend reloads on its own.
+</Aside>
+
+The backend creates the `admin` account on first start from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. If you also set `OCTF_USER` and `OCTF_PASS` in `.env.dev`, it creates a player with those credentials, which the browser tests sign in as.
+
+## Where to look
+
+| To change                        | Look in                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| An API route                     | `backend/internal/<feature>/`, registered in `internal/httpserver/app.go` |
+| Who may do what                  | `backend/internal/policies/default.json`                                  |
+| The database schema or a query   | `backend/internal/database/migrations/` and `queries/`                    |
+| What each table holds            | [Database](./database/)                                                   |
+| A page                           | `frontend/src/routes/<page>/`                                             |
+| How the frontend calls the API   | `frontend/src/lib/api/api.ts`                                             |
+| Colours and shared styles        | `frontend/src/styles/`                                                    |
+| Environment variables            | [Configuration](../reference/configuration/)                              |
+| What a route accepts and returns | [API](../api/)                                                            |
+| What each role may do            | [Roles and permissions](../accounts/roles-and-permissions/)               |
+
+<CardGrid>
+    <LinkCard
+        title="Frontend"
+        description="Pages, API calls, styling and the browser tests."
+        href="./frontend/"
+    />
+    <LinkCard
+        title="Backend"
+        description="Routes, the database, permissions and tests."
+        href="./backend/"
+    />
+    <LinkCard
+        title="Database"
+        description="Every table, its columns and how they relate."
+        href="./database/"
+    />
+</CardGrid>

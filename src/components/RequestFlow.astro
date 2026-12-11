@@ -1,0 +1,107 @@
+<figure class="flow not-content">
+	<svg
+		viewBox="0 0 860 250"
+		role="img"
+		aria-label="How a request travels: browser, frontend, backend, database"
+		aria-describedby="request-flow-description"
+	>
+		<defs>
+			<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path d="M 0 0 L 10 5 L 0 10 z" class="head" />
+			</marker>
+		</defs>
+
+		<rect class="box" x="10" y="40" width="150" height="100" rx="8" />
+		<text class="title" x="85" y="68">Browser</text>
+		<text class="sub" x="85" y="92">renders the pages</text>
+		<text class="sub" x="85" y="110">calls /api/...</text>
+
+		<rect class="box" x="240" y="40" width="150" height="100" rx="8" />
+		<text class="title" x="315" y="68">Frontend</text>
+		<text class="sub" x="315" y="92">Node, port 4000</text>
+		<text class="sub" x="315" y="110">serves the app</text>
+		<text class="sub" x="315" y="128">proxies /api</text>
+
+		<rect class="box accent" x="470" y="40" width="150" height="100" rx="8" />
+		<text class="title" x="545" y="68">Backend</text>
+		<text class="sub" x="545" y="92">Go API, port 8000</text>
+		<text class="sub" x="545" y="110">checks the session</text>
+		<text class="sub" x="545" y="128">and the policy file</text>
+
+		<rect class="box" x="700" y="40" width="150" height="100" rx="8" />
+		<text class="title" x="775" y="68">Database</text>
+		<text class="sub" x="775" y="92">PostgreSQL 17</text>
+		<text class="sub" x="775" y="110">no host port</text>
+
+		<line class="line" x1="164" y1="100" x2="236" y2="100" marker-start="url(#arrow)" marker-end="url(#arrow)" />
+		<text class="label" x="200" y="68">pages and</text>
+		<text class="label" x="200" y="84">/api calls</text>
+
+		<line class="line" x1="394" y1="100" x2="466" y2="100" marker-start="url(#arrow)" marker-end="url(#arrow)" />
+		<text class="label" x="430" y="68">forwarded</text>
+		<text class="label" x="430" y="84">to :8000</text>
+
+		<line class="line" x1="624" y1="100" x2="696" y2="100" marker-start="url(#arrow)" marker-end="url(#arrow)" />
+		<text class="label" x="660" y="84">SQL</text>
+
+		<path class="line dashed" d="M 545 144 V 190 Q 545 200 535 200 H 95 Q 85 200 85 190 V 148" marker-end="url(#arrow)" />
+		<text class="label" x="315" y="226">live solves stream back through the same proxy</text>
+	</svg>
+	<p id="request-flow-description" class="hidden">
+		A request goes from the browser to the frontend on port 4000. The frontend's proxy forwards /api calls to the backend on port 8000, and the backend checks the session and the policy file before reading or writing the PostgreSQL database. Live updates stream back to the browser through the same proxy.
+	</p>
+</figure>
+
+<style>
+	.flow {
+		margin: 1.5rem 0;
+	}
+	svg {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	.box {
+		fill: var(--elevated-color);
+		stroke: var(--wash-10);
+	}
+	.box.accent {
+		stroke: var(--accent-color);
+		stroke-width: 1.5;
+	}
+	text {
+		text-anchor: middle;
+	}
+	.title {
+		fill: var(--text-color);
+		font-size: 16px;
+		font-weight: 700;
+	}
+	.sub {
+		fill: var(--dim);
+		font-size: 13px;
+	}
+	.label {
+		fill: var(--soft);
+		font-size: 13px;
+	}
+	.line {
+		fill: none;
+		stroke: var(--accent-color);
+		stroke-width: 1.5;
+	}
+	.dashed {
+		stroke-dasharray: 5 4;
+	}
+	.head {
+		fill: var(--accent-color);
+	}
+	.hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+</style>

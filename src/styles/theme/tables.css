@@ -1,0 +1,49 @@
+.sl-markdown-content table {
+    display: table;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background-color: var(--elevated-color);
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+.sl-markdown-content :is(th, td) {
+    border: none;
+    padding: 0.5rem 1rem;
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: break-word;
+}
+
+.sl-markdown-content th {
+    padding-block: 1rem 0.5rem;
+    background-color: var(--wash-4);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    color: var(--dim);
+}
+
+.sl-markdown-content td code {
+    overflow-wrap: break-word;
+}
+
+.sl-markdown-content td:last-child code {
+    overflow-wrap: anywhere;
+}
+
+.sl-markdown-content tr:nth-child(2n) {
+    background-color: transparent;
+}
+
+.sl-markdown-content tbody tr + tr td {
+    border-top: 1px solid var(--wash-6);
+}
+
+.sl-markdown-content tbody tr:hover {
+    background-color: var(--wash-4);
+}

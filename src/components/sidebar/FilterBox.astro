@@ -1,0 +1,67 @@
+<div class="filter">
+	<input type="search" placeholder="Filter sidebar" aria-label="Filter navigation" autocomplete="off" />
+	<kbd aria-hidden="true">/</kbd>
+</div>
+
+<style>
+	.filter {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		margin-block: -1rem 0;
+		padding-block: 1rem;
+		background-color: var(--background-color);
+	}
+
+	.filter input {
+		width: 100%;
+		height: 2rem;
+		padding: 0 2rem 0 0.5rem;
+		border: none;
+		border-radius: 0.375rem;
+		background-color: var(--wash-6);
+		color: var(--text-color);
+		font-family: inherit;
+		font-size: 0.8125rem;
+		transition: background-color 100ms;
+	}
+	.filter input::placeholder {
+		color: var(--dim);
+	}
+	.filter input:hover {
+		background-color: var(--wash-10);
+	}
+	.filter input:focus-visible {
+		outline: 1px solid color-mix(in oklab, var(--accent-color) 60%, transparent);
+		outline-offset: 0;
+	}
+	.filter input::-webkit-search-cancel-button {
+		display: none;
+	}
+
+	.filter kbd {
+		position: absolute;
+		top: 50%;
+		right: 0.5rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 1.25rem;
+		height: 1.25rem;
+		padding: 0 0.25rem;
+		border-radius: 999px;
+		background-color: var(--wash-6);
+		color: var(--dim);
+		font-family: var(--sl-font-mono);
+		font-size: 0.6875rem;
+		font-weight: 700;
+		line-height: 1;
+		pointer-events: none;
+		transform: translateY(-50%);
+		transition: opacity 100ms;
+	}
+	.filter input:focus ~ kbd,
+	.filter input:not(:placeholder-shown) ~ kbd {
+		opacity: 0;
+	}
+</style>

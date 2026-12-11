@@ -1,0 +1,107 @@
+---
+title: Troubleshooting
+description: What the common messages mean, why they appear and what to do about them.
+sidebar:
+    order: 3
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+When something goes wrong, OpenCTF shows a message, usually under the form you filled in. If you call the API directly, the same text comes back as `{"detail": "..."}`. Find your message below. Two of them are general.
+
+| Message             | Status | Meaning                                                                           |
+| ------------------- | ------ | --------------------------------------------------------------------------------- |
+| `Not authenticated` | 401    | You are not signed in. Sign in and try again.                                     |
+| `Not allowed`       | 403    | You are signed in, but the rules refuse this action. The sections below list why. |
+
+## Signing in and registering
+
+| Message                                                                   | Why it happens                                                                                | What to do                                                                       |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `Registration is closed`                                                  | An admin switched registration off.                                                           | Ask an organiser to open it in the event settings.                               |
+| `Username must be 5-32 characters`                                        | The username is too short or too long.                                                        | Use 5 to 32 characters.                                                          |
+| `Username can't start or end with spaces or contain invisible characters` | The username has spaces at its ends or hidden characters.                                     | Retype it with plain characters.                                                 |
+| `Password must be at least 12 characters`                                 | The password is too short, when registering or when changing it.                              | Use at least 12 characters.                                                      |
+| `Email must be 5-255 characters`                                          | The email is too short or too long.                                                           | Use a normal email address.                                                      |
+| `Please provide a valid email address`                                    | The email is not a valid address.                                                             | Check it for typos.                                                              |
+| `Username or email already taken`                                         | An account already uses the username or the email.                                            | Pick another one, or sign in if the account is yours.                            |
+| `Invalid username or password`                                            | The username or the password is wrong.                                                        | Check both and try again.                                                        |
+| `Too many login attempts, try again in N seconds`                         | After 5 failed attempts, every further attempt must wait twice as long, from 1 to 30 seconds. | Wait the number of seconds shown. The count is forgotten after 15 quiet minutes. |
+| `Already logged in`                                                       | You already have a session.                                                                   | Log out first if you want to sign in as someone else.                            |
+| `Your session has expired. Please sign in again.`                         | The session ended and could not be renewed. It shows on the sign-in page.                     | Sign in again. You return to the page you were on.                               |
+| `That account is not allowed to view this page.`                          | The server answered 403 (not allowed), which is what a banned account gets.                   | Ask an organiser.                                                                |
+| `Current password is incorrect`                                           | The current password you typed when changing your password is wrong.                          | Retype it.                                                                       |
+| `Logout failed, try again`                                                | The logout request failed.                                                                    | Check that the backend is running, then try again.                               |
+
+## Joining and managing a team
+
+| Message                                                                    | Why it happens                                                                        | What to do                                          |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `Invalid invite code`                                                      | No team has that code. A captain may have replaced it.                                | Ask the captain for the current code.               |
+| `You are already in a team`                                                | You tried to join or create a team while in one.                                      | Leave your team first.                              |
+| `Not allowed` when joining                                                 | The team is full, the team is banned, the event has ended, or your account is banned. | Pick another team, or ask an organiser.             |
+| `Team name must be 3-32 characters`                                        | The name is too short or too long.                                                    | Use 3 to 32 characters.                             |
+| `Team name can't start or end with spaces or contain invisible characters` | The name has spaces at its ends or hidden characters.                                 | Retype it with plain characters.                    |
+| `Team name already taken`                                                  | Another team has the name. Case does not count.                                       | Choose another name.                                |
+| `You are not in a team`                                                    | The action needs a team and you have none.                                            | Create a team or join one.                          |
+| `Not allowed` when leaving                                                 | You are the captain and others remain, the team is banned, or the event has ended.    | Hand over the captaincy first, or ask an organiser. |
+| `Use leave to leave your own team`                                         | A captain tried to remove themselves as a member.                                     | Use leave, after handing over the captaincy.        |
+| `The new captain must be a member of the team`                             | The player you picked is not in your team.                                            | Pick a current member.                              |
+| `Nothing to update`                                                        | A rename or a new invite code was requested with nothing to change.                   | Change the name or ask for a new code.              |
+
+## Submitting flags
+
+| Message                                            | Why it happens                                                                                              | What to do                                         |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `Incorrect flag, try again.`                       | The flag does not match a stored flag of a visible challenge. Case matters. Spaces at its ends are ignored. | Copy the flag again, with its braces.              |
+| `Already solved`                                   | Your team has already solved the challenge, so the flag counts but adds no points.                          | Nothing. Move on to another challenge.             |
+| `Flag is required`                                 | The flag field was empty.                                                                                   | Type or paste the flag.                            |
+| `Too many flag submissions, try again in a minute` | You sent more than 10 flags in a minute. The allowance refills steadily.                                    | Wait a few seconds and try again.                  |
+| `Not allowed` when submitting                      | You have no team, the event is not running, your team is banned, or your account is banned.                 | Join a team, check the dates, or ask an organiser. |
+
+## Seeing challenges, the scoreboard and live updates
+
+| What you see                                                       | Why it happens                                                                                        | What to do                                          |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| An error page with `403`, `Something went wrong` and `Not allowed` | A player opened the challenges before the event started.                                              | Wait for the start. The time card says `Starts in`. |
+| `Challenge not found`                                              | The challenge does not exist, or it is hidden from players.                                           | Go back to the list.                                |
+| `File not found`                                                   | The attachment does not exist, or its challenge is hidden.                                            | Go back to the challenge and try another file.      |
+| `No teams yet`                                                     | No visible team exists. Hidden teams are not counted.                                                 | Create a team, or ask an organiser to unhide one.   |
+| No toasts when others solve challenges                             | The live feed needs a signed-in session. After a lost connection the page reconnects every 3 seconds. | Sign in, and check that the backend is running.     |
+
+## Running an event
+
+| Message                             | Why it happens                                                     | What to do                               |
+| ----------------------------------- | ------------------------------------------------------------------ | ---------------------------------------- |
+| `CTF name must be 1-64 characters`  | The event name is empty or too long. The limit counts bytes.       | Shorten the name.                        |
+| `Max team size must be at least 1`  | The team size is below 1.                                          | Enter 1 or more.                         |
+| `CTF start must be before CTF end`  | The end time is not after the start time.                          | Move the end later or the start earlier. |
+| `Unknown theme`                     | The theme is not `betauia` or `openctf`.                           | Pick one of the two.                     |
+| A page not found on the admin pages | Only the admin role can open them. Maintainers and players cannot. | Sign in with an admin account.           |
+
+<Aside type="note">
+    The rules text and the theme are held in the backend's memory, so they are
+    empty or back to the default after the backend restarts. See [Event
+    settings](../../administration/event-settings/).
+</Aside>
+
+## When the backend does not start
+
+If the page loads but nothing works, look at the backend log first.
+
+```sh
+docker compose ps
+docker compose logs backend
+```
+
+The backend stops at startup, and logs a `fatal` line, in these cases.
+
+| Log line                         | Why it happens                                                                                             | What to do                                                                                            |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL must be set`       | The variable is missing from `.env.dev`.                                                                   | Fill it in. See [Installation](../../getting-started/installation/).                                  |
+| `SECRET_KEY must be set`         | The variable is missing.                                                                                   | Generate a key and fill it in.                                                                        |
+| `ADMIN_EMAIL must be set`        | The variable is missing.                                                                                   | Fill it in.                                                                                           |
+| `ADMIN_PASSWORD must be set`     | The variable is missing.                                                                                   | Fill it in.                                                                                           |
+| `load policies from <file>: ...` | The policy file is missing or invalid. The backend refuses unknown fields, effects, operators and actions. | Check `POLICY_FILE` and the file. See [Roles and permissions](../../accounts/roles-and-permissions/). |
+
+If the log shows the backend cannot reach the database, check that the `database` container is healthy in `docker compose ps`. Compose starts the backend only after the database reports healthy. Make sure `DATABASE_URL` uses the host `database` and the same password as `POSTGRES_PASSWORD`. All variables are listed in [Configuration](../configuration/).

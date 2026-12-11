@@ -1,0 +1,179 @@
+---
+title: Database
+description: The PostgreSQL tables, columns and links between them, as the migrations define them.
+sidebar:
+    order: 3
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+OpenCTF keeps everything in one PostgreSQL database: accounts, teams, challenges, solves, the event settings and sign-in tokens. The schema is defined by numbered SQL files called migrations, in `backend/internal/database/migrations`. They are built into the backend and applied when it starts, so a fresh database sets itself up.
+
+Two migrations exist today, `00001_init.sql` and `00002_refresh_token.sql`. This page describes the schema after both have run. There are seven tables.
+
+## How the tables connect
+
+| Table                          | Links to        | If the other row is deleted                |
+| ------------------------------ | --------------- | ------------------------------------------ |
+| `users.team_id`                | `teams.id`      | The player is left without a team          |
+| `teams.captain_id`             | `users.id`      | The team is left without a captain         |
+| `challenges.created_by_id`     | `users.id`      | The challenge keeps existing with no owner |
+| `challenge_files.challenge_id` | `challenges.id` | The files are deleted too                  |
+| `solves.user_id`               | `users.id`      | The solves are deleted too                 |
+| `solves.team_id`               | `teams.id`      | The solves stay, with no team              |
+| `solves.challenge_id`          | `challenges.id` | The solves are deleted too                 |
+| `refresh_tokens.user_id`       | `users.id`      | The tokens are deleted too                 |
+
+`settings` has no links to other tables.
+
+Two numbers you might expect to find are not stored. A team's score is worked out from its solves, as the sum of the points of the challenges it has solved, and its member count is the number of players with that team. A player's score is stored, on `users.score`.
+
+The backend supplies UUIDv7 ids when it inserts rows. Most `id` columns also default to `gen_random_uuid()`, which covers rows added by hand, such as challenges.
+
+## users
+
+One row per account, whether the person is a player, a maintainer or an admin. See [Roles and permissions](../../accounts/roles-and-permissions/) for what each role can do.
+
+| Column          | Type    | Notes                                                                                                                                    |
+| --------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`            | UUID    | Primary key.                                                                                                                             |
+| `username`      | text    | Required and unique. A second index also makes it unique ignoring case, so `Ada` and `ada` cannot both exist.                            |
+| `email`         | text    | Required and unique.                                                                                                                     |
+| `password_hash` | text    | Required. The base64 of a random salt followed by a PBKDF2-HMAC-SHA256 hash of the password, with 260,000 iterations and a 16-byte salt. |
+| `score`         | integer | Defaults to 0. The points the player has earned. It goes up when they solve a challenge.                                                 |
+| `role`          | text    | Defaults to `user`. A check constraint only allows `user`, `maintainer` or `admin`.                                                      |
+| `team_id`       | UUID    | Optional. The player's team, or null. Indexed.                                                                                           |
+| `banned`        | boolean | Defaults to false.                                                                                                                       |
+
+When the backend starts it makes sure a user named `admin` exists with the admin role. See [Configuration](../../reference/configuration/) for the variables it reads.
+
+## teams
+
+A group of players who compete together. The terms captain, hidden and banned are explained on the [Concepts](../../getting-started/concepts/) page.
+
+| Column        | Type    | Notes                                                                                                                   |
+| ------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `id`          | UUID    | Primary key.                                                                                                            |
+| `name`        | text    | Required. Unique ignoring case, through the `teams_name_lower_key` index, so `Hackers` and `hackers` cannot both exist. |
+| `captain_id`  | UUID    | Optional. The player who manages the team.                                                                              |
+| `invite_code` | text    | Optional and unique. The code other players use to join.                                                                |
+| `banned`      | boolean | Defaults to false.                                                                                                      |
+| `hidden`      | boolean | Defaults to false.                                                                                                      |
+
+The captain link is added after the `users` table exists, because `users` and `teams` point at each other.
+
+## challenges
+
+One row per challenge.
+
+| Column            | Type        | Notes                                                                                                      |
+| ----------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
+| `id`              | UUID        | Primary key.                                                                                               |
+| `title`           | text        | Required.                                                                                                  |
+| `description`     | text        | Optional.                                                                                                  |
+| `author`          | text        | Optional.                                                                                                  |
+| `points`          | integer     | Required.                                                                                                  |
+| `category`        | text        | Required.                                                                                                  |
+| `difficulty`      | text        | Defaults to `Easy`.                                                                                        |
+| `solves`          | integer     | Defaults to 0. A running count of solves, which the backend raises by one each time a challenge is solved. |
+| `connection_info` | text        | Optional. How to reach a challenge that runs on a server.                                                  |
+| `flags`           | JSONB       | Required. Defaults to an empty list. The accepted flags, as a JSON array of text.                          |
+| `docker_image`    | text        | Optional.                                                                                                  |
+| `docker_port`     | integer     | Optional. Defaults to 80.                                                                                  |
+| `is_visible`      | boolean     | Defaults to false, so a new challenge stays hidden until you set it.                                       |
+| `created_by_id`   | UUID        | Optional. The account that created it.                                                                     |
+| `uploaded_at`     | timestamptz | Defaults to the current time. The API returns it as `updated_at`.                                          |
+
+A submitted flag is accepted when it is one of the values in the `flags` array, and flags are stored as plain text. No API route returns this column.
+
+## challenge_files
+
+Files attached to a challenge.
+
+| Column         | Type        | Notes                                                                       |
+| -------------- | ----------- | --------------------------------------------------------------------------- |
+| `id`           | UUID        | Primary key. It has no default, so the code that inserts a row supplies it. |
+| `challenge_id` | UUID        | Required. The challenge the file belongs to.                                |
+| `filename`     | text        | Required.                                                                   |
+| `filepath`     | text        | Required. Where the file is stored.                                         |
+| `uploaded_at`  | timestamptz | Defaults to the current time.                                               |
+
+The challenge file routes read this table. The backend does not insert rows into it yet, so rows only appear if they are added by hand. The [Not built yet](../../reference/roadmap/) page lists challenge authoring.
+
+## solves
+
+One row each time a player solves a challenge for their team.
+
+| Column         | Type        | Notes                                             |
+| -------------- | ----------- | ------------------------------------------------- |
+| `id`           | UUID        | Primary key.                                      |
+| `user_id`      | UUID        | Required. The player who solved it.               |
+| `team_id`      | UUID        | Optional. The player's team when they solved it.  |
+| `challenge_id` | UUID        | Required. The challenge that was solved. Indexed. |
+| `solved_at`    | timestamptz | Defaults to the current time.                     |
+
+Two unique constraints keep the data honest: a player can solve a challenge once (`user_id` with `challenge_id`), and so can a team (`team_id` with `challenge_id`).
+
+A solve is only recorded for a player who is in a team, and a repeat is ignored instead of raising an error. The backend writes the solve, raises `challenges.solves` and adds the points to `users.score` in one transaction.
+
+## settings
+
+The event settings. The table always holds exactly one row.
+
+```sql
+CREATE TABLE settings (
+    id              BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),
+```
+
+Because `id` is a boolean that must be true and is the primary key, a second row cannot exist. The first migration inserts the row with the defaults below.
+
+| Column          | Type        | Notes                                                          |
+| --------------- | ----------- | -------------------------------------------------------------- |
+| `id`            | boolean     | Primary key, always true.                                      |
+| `ctf_name`      | text        | Defaults to `OpenCTF`.                                         |
+| `ctf_start`     | timestamptz | Defaults to the time the row was created.                      |
+| `ctf_end`       | timestamptz | Defaults to seven days after the row was created.              |
+| `registration`  | boolean     | Defaults to true.                                              |
+| `max_team_size` | integer     | Defaults to 5.                                                 |
+| `updated_at`    | timestamptz | Set to the creation time. The update query does not change it. |
+
+The rules text and the theme are not columns. The backend holds them in memory, and the [Not built yet](../../reference/roadmap/) page says so.
+
+## refresh_tokens
+
+Sign-in tokens that renew a session. A refresh token is a long-lived token kept in a cookie, which the backend swaps for a new session cookie. [Authentication](../../api/authentication/) explains the flow from the outside.
+
+| Column       | Type        | Notes                                                                                                                                                      |
+| ------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | UUID        | Primary key.                                                                                                                                               |
+| `user_id`    | UUID        | Required. The account the token belongs to. Indexed.                                                                                                       |
+| `family_id`  | UUID        | Required. Shared by every token that was rotated from the same sign-in, so a replayed token can revoke the whole family. Indexed. It is not a foreign key. |
+| `token_hash` | bytea       | Required and unique. The SHA-256 of the cookie value. The cookie itself is never stored.                                                                   |
+| `expires_at` | timestamptz | Required.                                                                                                                                                  |
+| `used_at`    | timestamptz | Optional. Set the first time the token is exchanged.                                                                                                       |
+| `revoked_at` | timestamptz | Optional. Set when the token is revoked.                                                                                                                   |
+| `created_at` | timestamptz | Defaults to the current time.                                                                                                                              |
+
+A token can only be exchanged while it is not revoked and has not expired. If it was already used, it only works again within a short reuse window. Past that window it counts as replayed. The backend can revoke a whole family, or every token a user has.
+
+## How Go sees the tables
+
+The Go code in `backend/internal/database/dbgen` is generated by sqlc from the migrations and the queries. Its settings are in `backend/sqlc.yaml`:
+
+- Nullable columns become pointers, so they turn into JSON `null`.
+- `timestamptz` columns become `time.Time`.
+- `uuid` columns use the standard library `uuid` type.
+- The table `solves` would get an odd generated name, so it is renamed to the type `Solve`.
+
+## Change the schema
+
+Add a new migration file, write the queries that use it, then regenerate the Go code with `sqlc generate`. The backend applies new migrations the next time it starts. The numbered steps, the file format and how to commit the generated code are on the [Backend](../backend/) page, so they are not repeated here.
+
+<Aside>
+    The migration files also have `-- +goose Down` sections, but the backend
+    only runs the up direction at startup.
+</Aside>
+
+## Sample data
+
+The files in `backend/seed` fill a development database with challenges, users, teams and solves. The solves file also recalculates `users.score` and `challenges.solves` from the solves it inserts, so the stored counts match. The seeded accounts all share one published password, so never load them into a real event. [Installation](../../getting-started/installation/#add-sample-data) shows how to run them.

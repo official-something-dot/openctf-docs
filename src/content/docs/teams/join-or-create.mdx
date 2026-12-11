@@ -1,0 +1,43 @@
+---
+title: Join or create a team
+description: Get into a team and read your team page.
+sidebar:
+    order: 1
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+
+Solves count for your team and the scoreboard ranks teams, so join or create one before you start.
+
+## Get into a team
+
+<Steps>
+
+1. Open **Teams**. If you have no team, you see two forms: **Create a team** and **Join a team**.
+
+2. To create one, type a name and press **Create**. You become the captain, the player who manages the team. See [Captain tools](../captain/).
+
+3. To join one, paste the invite code a teammate gave you and press **Join**. The captain finds the invite code on the team page.
+
+</Steps>
+
+Team names are 3 to 32 characters and unique regardless of case. The admins set a size limit for teams, shown on the home page as "Teams of up to 5". A full team refuses new members.
+
+## Your team page
+
+Once you are in a team, **Teams** is your team page.
+
+<Shot
+    name="teams"
+    alt="Team page"
+    region={[30, 104, 1490, 880]}
+    caption="The invite code, the members and the progress per category"
+/>
+
+The header shows the rank, the points and the number of members, with the **invite code** on the right. Below it you get:
+
+- **Members**, with each member's solves and points, and one row per open slot.
+- **Progress**, how many challenges your team has solved in each category.
+- **Recent activity**, the latest solves.
+- **Standing**, your team among the teams around it, with the points gap to each.

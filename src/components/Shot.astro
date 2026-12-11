@@ -1,0 +1,78 @@
+---
+import { Image } from 'astro:assets';
+import { Zoom } from 'starlight-image-zoom/components';
+import { shotLayout, type Region } from './shot-region';
+
+interface Props {
+	name: string;
+	alt: string;
+	region?: Region;
+	caption?: string;
+}
+
+const { name, alt, region, caption } = Astro.props;
+const { shot, width, frameStyle } = shotLayout(name, region);
+const imageProps = region
+	? { width: shot.width }
+	: { widths: [800, 1200, shot.width], sizes: '(min-width: 60rem) 54rem, 100vw' };
+---
+
+<figure class="shot not-content" style={`--cap:${width}px`}>
+	<div class:list={['frame', { cropped: region }]} style={frameStyle}>
+		<Zoom label={alt}>
+			{
+				import.meta.env.DEV ? (
+					<img src={shot.src} alt={alt} width={shot.width} height={shot.height} loading="lazy" decoding="async" />
+				) : (
+					<Image src={shot} alt={alt} quality="high" {...imageProps} />
+				)
+			}
+		</Zoom>
+	</div>
+	{caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+	.shot {
+		margin: 1.5rem auto;
+		max-width: var(--cap);
+	}
+	.frame {
+		position: relative;
+		overflow: hidden;
+		border-radius: 0.5rem;
+		background: var(--sl-color-gray-6);
+		box-shadow:
+			0 0.5rem 2rem oklch(0 0 0 / 0.35),
+			0 0 0 1px var(--wash-10);
+	}
+	.frame :global(starlight-image-zoom-zoomable) {
+		position: absolute;
+		inset: 0;
+		display: block;
+		width: auto;
+	}
+	.shot .frame :global(img) {
+		color: transparent;
+		display: block;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		margin: 0;
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.shot .cropped :global(img) {
+		position: absolute;
+		width: var(--w);
+		height: auto;
+		left: var(--x);
+		top: var(--y);
+	}
+	figcaption {
+		margin-top: 0.5rem;
+		text-align: center;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+</style>

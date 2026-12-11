@@ -1,0 +1,62 @@
+---
+title: Solve challenges
+description: Open a challenge, submit a flag and see who solved it.
+sidebar:
+    order: 2
+---
+
+import { Aside, Steps, Tabs, TabItem } from "@astrojs/starlight/components";
+import Shot from "../../../components/Shot.astro";
+
+Click a challenge in the list to open its popup. A solve belongs to your team, so [join or create a team](../../teams/join-or-create/) first. The popup header shows the category, points, difficulty, author and how many teams have solved it.
+
+<Steps>
+
+1. Work out the flag.
+
+2. Paste it into **Submit flag & press enter** in the popup, or into the flag field above the list.
+
+3. Press <kbd>Enter</kbd>. The field tells you how it went, as listed below.
+
+</Steps>
+
+The flag field above the list checks a flag against every challenge, so you do not have to open the right one first.
+
+| You see                        | What it means                                                        |
+| ------------------------------ | -------------------------------------------------------------------- |
+| **Correct! +100 points**       | The flag is right. The points go to you and your team.               |
+| **Incorrect flag, try again.** | The flag does not match. Check it and try again.                     |
+| **Already solved**             | Your team has already solved this challenge, so no points are added. |
+
+<Tabs>
+    <TabItem label="Overview">
+        <Shot
+            name="challenges-popup"
+            alt="Challenge popup"
+            region={[385, 412, 782, 385]}
+        />
+    </TabItem>
+    <TabItem label="Solved">
+        <Shot
+            name="challenges-popup-solved"
+            alt="Solved challenge popup"
+            region={[385, 412, 782, 385]}
+        />
+    </TabItem>
+    <TabItem label="Solves">
+        <Shot
+            name="challenges-popup-solves"
+            alt="Solves tab"
+            region={[385, 295, 782, 619]}
+        />
+    </TabItem>
+</Tabs>
+
+Once your team has solved a challenge, a green banner, **Your team has solved this challenge**, replaces the flag field. The **Solves** tab lists the teams that solved it, in the order they did. Each entry shows its place, the player who submitted the flag, their team and how long ago it happened. Click the player to open their [profile](../../teams/player-profiles/), or the team to [scout it](../../teams/scout/). Before anyone has solved the challenge, the tab says **No solves yet. Be the first.** Open it directly with `/challenges?open=<id>&tab=solves`.
+
+<Aside type="note">
+    Flag submissions are rate limited per player. Too many guesses in a minute
+    answer "Too many flag submissions, try again in a minute".
+</Aside>
+
+When anyone solves a challenge, a small message, called a toast, slides in at the bottom right for everyone who is online. It shows who solved what and the points, and says **You** for your own solves. The counts update live.

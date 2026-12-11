@@ -1,0 +1,29 @@
+---
+title: Challenges
+description: Browse, filter and solve the challenges of an event.
+sidebar:
+    label: Overview
+    order: 0
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+A challenge is a puzzle worth points. You solve it to find a secret piece of text called a flag, then submit the flag to earn the points for your team. Every challenge players can see is listed on one page, and you submit flags from the same page. [Concepts](../getting-started/concepts/#challenges-flags-and-solves) explains flags, solves and scoring.
+
+<CardGrid>
+    <LinkCard
+        title="Browse and filter"
+        description="Read the list, search it, and narrow it by status, difficulty and points."
+        href="./browse-and-filter/"
+    />
+    <LinkCard
+        title="Solve challenges"
+        description="Open a challenge, submit a flag and see who else solved it."
+        href="./solve-challenges/"
+    />
+    <LinkCard
+        title="Manage challenges"
+        description="Admins see every challenge, including the hidden ones."
+        href="./manage/"
+    />
+</CardGrid>

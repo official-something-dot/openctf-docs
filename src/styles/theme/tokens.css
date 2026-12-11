@@ -1,0 +1,126 @@
+:root,
+:root[data-theme="light"],
+:root[data-theme="dark"],
+::backdrop {
+    color-scheme: dark;
+
+    --faint: color-mix(in oklab, var(--text-color) 25%, transparent);
+    --dim: color-mix(in oklab, var(--text-color) 48%, transparent);
+    --soft: color-mix(in oklab, var(--text-color) 70%, transparent);
+    --strong: color-mix(in oklab, var(--text-color) 85%, transparent);
+
+    --wash-4: color-mix(in oklab, var(--text-color) 4%, transparent);
+    --wash-6: color-mix(in oklab, var(--text-color) 6%, transparent);
+    --wash-10: color-mix(in oklab, var(--text-color) 10%, transparent);
+    --accent-5: color-mix(in oklab, var(--accent-color) 5%, transparent);
+    --accent-10: color-mix(in oklab, var(--accent-color) 10%, transparent);
+    --accent-20: color-mix(in oklab, var(--accent-color) 20%, transparent);
+    --accent-60: color-mix(in oklab, var(--accent-color) 60%, transparent);
+    --elevated-hover: color-mix(
+        in oklab,
+        var(--text-color) 4%,
+        var(--elevated-color)
+    );
+
+    --correct: oklch(0.7185 0.1417 144.89);
+    --wrong: oklch(0.6539 0.1926 25.14);
+    --warning: oklch(0.7972 0.1638 69.62);
+
+    --radius-md: 0.375rem;
+    --radius-lg: 0.5rem;
+    --radius-pill: 999px;
+    --fade: color 100ms, background-color 100ms;
+
+    --sl-font: Arial, Helvetica, sans-serif;
+    --sl-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sl-nav-height: 3rem;
+    --sl-nav-pad-x: 1rem;
+    --sl-nav-pad-y: 0.5rem;
+    --sl-nav-gap: 1rem;
+    --sl-sidebar-width: 16rem;
+    --sl-sidebar-pad-x: 1rem;
+    --sl-content-width: 54rem;
+    --sl-content-pad-x: 2rem;
+    --sl-line-height: 1.7;
+    --sl-text-body: 0.9375rem;
+    --sl-text-h1: 2rem;
+    --sl-text-h2: 1.5rem;
+    --sl-text-h3: 1.125rem;
+    --sl-text-h4: 1rem;
+    --sl-text-h5: 0.9375rem;
+
+    --sl-color-white: var(--text-color);
+    --sl-color-gray-1: var(--strong);
+    --sl-color-gray-2: var(--muted-text);
+    --sl-color-gray-3: var(--dim);
+    --sl-color-gray-4: var(--faint);
+    --sl-color-gray-5: color-mix(
+        in oklab,
+        var(--text-color) 10%,
+        var(--elevated-color)
+    );
+    --sl-color-gray-6: var(--elevated-color);
+    --sl-color-gray-7: var(--elevated-hover);
+    --sl-color-black: var(--background-color);
+
+    --sl-color-accent-low: var(--accent-20);
+    --sl-color-accent: var(--accent-dark);
+    --sl-color-accent-high: var(--accent-color);
+
+    --sl-color-blue-low: color-mix(
+        in oklab,
+        var(--accent-color) 10%,
+        var(--elevated-color)
+    );
+    --sl-color-blue: var(--accent-color);
+    --sl-color-blue-high: var(--accent-color);
+    --sl-color-purple-low: color-mix(
+        in oklab,
+        var(--correct) 10%,
+        var(--elevated-color)
+    );
+    --sl-color-purple: var(--correct);
+    --sl-color-purple-high: var(--correct);
+    --sl-color-orange-low: color-mix(
+        in oklab,
+        var(--warning) 10%,
+        var(--elevated-color)
+    );
+    --sl-color-orange: var(--warning);
+    --sl-color-orange-high: var(--warning);
+    --sl-color-green-low: color-mix(
+        in oklab,
+        var(--correct) 10%,
+        var(--elevated-color)
+    );
+    --sl-color-green: var(--correct);
+    --sl-color-green-high: var(--correct);
+    --sl-color-red-low: color-mix(
+        in oklab,
+        var(--wrong) 10%,
+        var(--elevated-color)
+    );
+    --sl-color-red: var(--wrong);
+    --sl-color-red-high: var(--wrong);
+
+    --sl-color-text: var(--muted-text);
+    --sl-color-text-accent: var(--accent-color);
+    --sl-color-text-invert: white;
+    --sl-color-bg: var(--raised-color);
+    --sl-color-bg-nav: var(--background-color);
+    --sl-color-bg-sidebar: var(--background-color);
+    --sl-color-bg-inline-code: var(--wash-10);
+    --sl-color-bg-accent: var(--accent-dark);
+    --sl-color-hairline-light: var(--wash-6);
+    --sl-color-hairline: var(--wash-6);
+    --sl-color-hairline-shade: transparent;
+    --sl-color-backdrop-overlay: color-mix(
+        in oklab,
+        var(--background-color) 70%,
+        transparent
+    );
+
+    --sl-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.15);
+    --sl-shadow-md: 0 1px 2px oklch(0 0 0 / 0.15);
+    --sl-shadow-lg: 0 0.5rem 2rem oklch(0 0 0 / 0.4);
+}

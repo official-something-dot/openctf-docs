@@ -1,0 +1,269 @@
+---
+title: Authentication API
+description: Register, sign in, keep a session alive, sign out and change a password.
+sidebar:
+    label: Authentication
+    order: 1
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Endpoint from "../../../components/Endpoint.astro";
+
+These routes create accounts and manage the cookies that prove who you are. [The overview](../) explains the three cookies and how refreshing works. The examples here use a cookie file, `cookies.txt`, so each call can send the cookies the last one received. Most scripts only need **Sign in**, plus **Refresh the session** when a call answers `401` because the session has expired.
+
+## Getting in and out
+
+### Register
+
+<Endpoint
+    method="POST"
+    path="/api/auth/register"
+    who="Public, while registration is open"
+/>
+
+Creates a new account with the `user` role and a score of 0, and signs it in. The response sets the `session`, `refresh` and `device` cookies, so the new player can use the API straight away. They still have to create or join a team before they can submit flags.
+
+Registration can be turned off in the [settings](../settings/). While it is off, this route answers `403`.
+
+**Request**
+
+| Field      | Type   | Required | Rules                                                                                                                        |
+| ---------- | ------ | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `username` | string | yes      | 5 to 32 characters, with no leading or trailing spaces and no control or invisible characters such as zero-width spaces      |
+| `email`    | string | yes      | 5 to 255 characters and a bare address like `ada@example.com`. `Ada <ada@example.com>` is refused. It is stored in lowercase |
+| `password` | string | yes      | At least 12 characters                                                                                                       |
+
+**Response**
+
+```json
+{ "id": "01a252de-84c3-7fd8-ac9a-4a828bd0914a", "username": "ada_lovelace" }
+```
+
+**Errors**
+
+| Status | When                                                                             |
+| ------ | -------------------------------------------------------------------------------- |
+| `400`  | `Username must be 5-32 characters`                                               |
+| `400`  | `Username can't start or end with spaces or contain invisible characters`        |
+| `400`  | `Password must be at least 12 characters`                                        |
+| `400`  | `Email must be 5-255 characters`                                                 |
+| `400`  | `Please provide a valid email address`                                           |
+| `400`  | `Username or email already taken`. Usernames are compared without regard to case |
+| `403`  | `Registration is closed`                                                         |
+| `422`  | The body is not valid JSON for this route                                        |
+
+Replace the highlighted username, email and password with your own.
+
+```sh "ada_lovelace" "ada@example.com" "my-long-example-passphrase"
+curl -c cookies.txt -H 'Content-Type: application/json' \
+  -d '{"username": "ada_lovelace", "email": "ada@example.com", "password": "my-long-example-passphrase"}' \
+  http://localhost:8000/api/auth/register
+```
+
+<Aside>
+    The route does not check whether you are already signed in. Registering from
+    a client that holds a session creates the new account and replaces the
+    cookies with the new account's.
+</Aside>
+
+### Sign in
+
+<Endpoint method="POST" path="/api/auth/login" who="Public" />
+
+Checks a username and password and, if they match, starts a session. The response sets the `session`, `refresh` and `device` cookies. The username is not case sensitive, so `Player` and `player` are the same account.
+
+Failed attempts are slowed down. The first 5 are free, then each attempt must wait twice as long as the last, up to 30 seconds. While you are waiting the route answers `429` without checking the password, and a `Retry-After` header tells you how many seconds to wait. A successful sign-in clears the count. See [rate limits](../#rate-limits).
+
+**Request**
+
+| Field      | Type   | Required | Rules                  |
+| ---------- | ------ | -------- | ---------------------- |
+| `username` | string | yes      | The account's username |
+| `password` | string | yes      | The account's password |
+
+**Response**
+
+```json
+{ "id": "01a252de-84c3-7fd8-ac9a-4a828bd0914a", "username": "player" }
+```
+
+**Errors**
+
+| Status | When                                                                                                 |
+| ------ | ---------------------------------------------------------------------------------------------------- |
+| `401`  | `Invalid username or password`. The message is the same for an unknown username and a wrong password |
+| `403`  | `Not allowed`. The account is banned                                                                 |
+| `409`  | `Already logged in`. The request carried a valid `session` cookie                                    |
+| `429`  | `Too many login attempts, try again in N seconds`, with a `Retry-After` header                       |
+| `422`  | The body is not valid JSON for this route                                                            |
+
+Replace the highlighted username and password with yours.
+
+```sh "player" "my-long-example-passphrase"
+curl -c cookies.txt -H 'Content-Type: application/json' \
+  -d '{"username": "player", "password": "my-long-example-passphrase"}' \
+  http://localhost:8000/api/auth/login
+```
+
+### Refresh the session
+
+<Endpoint
+    method="POST"
+    path="/api/auth/refresh"
+    who="Public, with a refresh cookie"
+/>
+
+The `session` cookie lasts 15 minutes. This route trades the `refresh` cookie for a new `session` cookie and a new `refresh` cookie, so a client can stay signed in for up to 14 days after its last sign-in without asking for the password again. It takes no body.
+
+Each refresh token works once. If the same token arrives twice within 10 seconds, both calls succeed, which makes a client that sends two requests at once safe. Presenting an already used token after that is treated as theft: every token from that sign-in is revoked and the cookies are cleared.
+
+**Response**
+
+```json
+{ "ok": true }
+```
+
+**Errors**
+
+| Status | When                                                                                           |
+| ------ | ---------------------------------------------------------------------------------------------- |
+| `401`  | `Not logged in`. There is no `refresh` cookie                                                  |
+| `401`  | `Session expired`. The token is unknown, expired, revoked or replayed. The cookies are cleared |
+| `403`  | `Not allowed`. The account has been banned since the token was issued. The cookies are cleared |
+
+```sh
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:8000/api/auth/refresh
+```
+
+<Aside>
+    The refresh cookie is only sent to paths under `/api/auth`, so a client that
+    stores cookies by path, such as a browser or `curl` with a cookie file, will
+    not send it to other routes. That is expected.
+</Aside>
+
+### Sign out
+
+<Endpoint method="POST" path="/api/auth/logout" who="Public" />
+
+Revokes the refresh tokens of the current sign-in and clears the `session` and `refresh` cookies. A session only works while its sign-in still has a live refresh token, so a copy of the old `session` cookie stops working immediately, even though it has not expired. Other devices that signed in separately stay signed in. The `device` cookie is left in place, because it only records that you have used this browser before.
+
+It always answers `200`, even with no cookies, so it is safe to call twice.
+
+**Response**
+
+```json
+{ "ok": true }
+```
+
+```sh
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:8000/api/auth/logout
+```
+
+## Your account
+
+### Who am I
+
+<Endpoint method="GET" path="/api/auth/me" who="Signed in" />
+
+Returns the account behind the session: who you are, your score and where you rank. The web interface calls it on every page to show the avatar and username in the navbar.
+
+**Response**
+
+```json
+{
+    "id": "01a252de-84c3-7fd8-ac9a-4a828bd0914a",
+    "username": "player",
+    "score": 1025,
+    "role": "user",
+    "rank": 5,
+    "points_gap": -50
+}
+```
+
+| Field        | Type             | Meaning                                                                                                                                                                                                                                                                    |
+| ------------ | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | string           | The account's UUID                                                                                                                                                                                                                                                         |
+| `username`   | string           | The account's username                                                                                                                                                                                                                                                     |
+| `score`      | number           | Points from the flags this player has submitted                                                                                                                                                                                                                            |
+| `role`       | string           | `user`, `maintainer` or `admin`                                                                                                                                                                                                                                            |
+| `rank`       | number           | 1 plus the number of accounts with a higher score. Players with equal scores share a rank                                                                                                                                                                                  |
+| `points_gap` | number or `null` | Your score minus the score of the player directly above you, so it is negative when you are behind. First place is compared with the player below instead, so it is positive. `null` when you are alone or not on the ranking, for example when banned or on a hidden team |
+
+**Errors**
+
+| Status | When                                           |
+| ------ | ---------------------------------------------- |
+| `401`  | `Not authenticated`. No session, or it expired |
+| `403`  | `Not allowed`. The account is banned           |
+
+```sh
+curl -b cookies.txt http://localhost:8000/api/auth/me
+```
+
+<Aside type="note">
+    `rank` counts every account, while `points_gap` compares against the visible
+    leaderboard, which leaves out banned players and members of hidden teams. In
+    an event with hidden or banned players the two can disagree.
+</Aside>
+
+### Change your password
+
+<Endpoint method="PUT" path="/api/auth/password" who="Signed in" />
+
+Replaces the password after checking the current one. Every sign-in of the account is revoked, which signs out all other devices immediately, and you get a fresh `session`, `refresh` and `device` cookie for a new sign-in.
+
+**Request**
+
+| Field              | Type   | Required | Rules                                     |
+| ------------------ | ------ | -------- | ----------------------------------------- |
+| `current_password` | string | yes      | Must match the account's current password |
+| `new_password`     | string | yes      | At least 12 characters                    |
+
+**Response**
+
+```json
+{ "ok": true }
+```
+
+**Errors**
+
+| Status | When                                      |
+| ------ | ----------------------------------------- |
+| `400`  | `Current password is incorrect`           |
+| `400`  | `Password must be at least 12 characters` |
+| `401`  | `Not authenticated`                       |
+| `403`  | `Not allowed`. The account is banned      |
+| `422`  | The body is not valid JSON for this route |
+
+Replace the highlighted passwords with your current one and the new one, which needs at least 12 characters.
+
+```sh "my-long-example-passphrase" "a-new-long-example-passphrase"
+curl -b cookies.txt -c cookies.txt -X PUT -H 'Content-Type: application/json' \
+  -d '{"current_password": "my-long-example-passphrase", "new_password": "a-new-long-example-passphrase"}' \
+  http://localhost:8000/api/auth/password
+```
+
+### Challenges you have solved
+
+<Endpoint method="GET" path="/api/auth/solves" who="Public" />
+
+Returns the IDs of the challenges your team has solved, or the ones you have solved yourself if you are not on a team. The web interface uses it to mark challenges as solved. A visitor who is not signed in gets an empty list instead of an error.
+
+**Response**
+
+```json
+["01c66a2b-99e2-467e-8927-c6c938017490", "2f86deac-9f8c-4421-946d-58e8c61523b5"]
+```
+
+The IDs are sorted and each appears once. Look them up with [`GET /api/challenges/{id}`](../challenges/).
+
+```sh
+curl -b cookies.txt http://localhost:8000/api/auth/solves
+```
+
+## See also
+
+- [API overview](../): cookies, errors and rate limits
+- [Settings](../settings/): turning registration on and off
+- [Accounts](../../accounts/): the same flows in the web interface
+- [Roles and permissions](../../accounts/roles-and-permissions/)
