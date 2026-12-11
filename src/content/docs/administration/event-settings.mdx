@@ -11,10 +11,10 @@ import Shot from "../../../components/Shot.astro";
 The **Config** tab holds every setting for the event. The form is on the left, and a live preview of the home and rules pages sits next to it. Press **Save changes** to apply, or **Discard** to put back what was saved.
 
 <Shot
-    name="admin/config"
+    name="admin/config-settings"
     alt="Admin settings page"
-    region={[24, 176, 620, 740]}
     caption="General, Rules and Appearance"
+    bare
 />
 
 ## General
@@ -27,7 +27,7 @@ The **Config** tab holds every setting for the event. The form is on the left, a
 | Max team size | At least 1              | 5                                  |
 | Registration  | Open or closed          | Open                               |
 
-The **CTF name** is your event's name, shown on the home page. **Max team size** limits how many players a team can hold. The start and end decide what players can do, see [what the event window does](../../getting-started/first-event/#what-the-event-window-does). While **Registration** is closed, signing up answers "Registration is closed". Accounts that already exist are not affected.
+The **CTF name** is your event's name, shown on the home page. **Max team size** limits how many players a team can hold. The start and end decide what players can do, see [what the event window does](../run-an-event/#what-the-event-window-does). While **Registration** is closed, signing up answers "Registration is closed". Accounts that already exist are not affected.
 
 ## Rules
 
@@ -40,7 +40,6 @@ Pick a theme for the whole site.
 <Shot
     name="admin/config-appearance"
     alt="Appearance settings"
-    region={[30, 740, 610, 300]}
     caption="The selected theme is outlined"
 />
 
@@ -54,3 +53,7 @@ Pick a theme for the whole site.
     it restarts. Set `THEME` in the backend environment to choose the theme it
     starts with.
 </Aside>
+
+## For developers
+
+Saving the form is [`PUT /api/admin/settings`](../../api/settings/#change-the-settings), and every field has its rules and error messages there.

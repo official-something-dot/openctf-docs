@@ -30,16 +30,16 @@ The chart draws one stepped line for each of the ten teams with the most points.
         <Shot
             name="scoreboard/chart-tooltip"
             alt="Score chart with tooltip"
-            region={[24, 100, 1504, 630]}
             caption="A guide line follows the mouse, and the box lists every team's score at that moment"
+            bare
         />
     </TabItem>
     <TabItem label="Hover a team name">
         <Shot
             name="scoreboard/chart-legend"
             alt="Score chart with a team highlighted"
-            region={[24, 100, 1504, 630]}
             caption="Hover a team name in the legend to pick its line out from the rest"
+            bare
         />
     </TabItem>
 </Tabs>
@@ -58,3 +58,7 @@ Under the chart, **Teams** ranks the teams and **Players** lists every player wi
     description="A layout made for a big screen."
     href="./projector/"
 />
+
+## For developers
+
+The chart is drawn from the [score history](../api/scoreboard/#get-the-score-history), the **Players** list from the [player ranking](../api/scoreboard/#rank-the-players) and the **Teams** list from [`GET /api/teams`](../api/teams/#list-teams). The page stays current through the [live stream](../api/scoreboard/#stream-live-events).

@@ -2,7 +2,8 @@
 title: Frontend
 description: Run the SvelteKit app, add pages and API calls, follow the styling rules and run the browser tests.
 sidebar:
-    order: 1
+    label: Overview
+    order: 0
 ---
 
 import { Aside, Steps, FileTree } from "@astrojs/starlight/components";
@@ -130,26 +131,13 @@ Create the page under `src/routes/admin/`, for example `src/routes/admin/example
 
 ## Styling
 
-Tailwind classes go inline on the element. The shared classes live in `src/styles/global.css`, and the colours, spacing and radii are tokens set in its `@theme` blocks.
-
-| Use                               | Class or token                                                     |
-| --------------------------------- | ------------------------------------------------------------------ |
-| A surface                         | `card`, which is a filled card with no outline border              |
-| Page width                        | `page` for content pages, `max-w-3xl mx-auto` for reading pages    |
-| A button                          | `btn-primary` or `btn-secondary`, `btn-sm` or `btn-xs` for smaller |
-| An icon button                    | `icon-btn`                                                         |
-| A field, a pill, a list row       | `field`, `pill`, `list-row`                                        |
-| Spacing                           | `gap-tight` (8px), `p-base` (16px), `mt-section` (32px)            |
-| Text greys, faintest to strongest | `text-faint`, `text-dim`, `text-soft`, `text-strong`               |
-| A tight nested corner             | `rounded-inset`                                                    |
-
-Buttons set their own height and side padding, so do not add `h-` or `px-` to one. Icons come from `lucide-svelte`. Take colours from the theme tokens, such as `text-soft` and `bg-accent`, never raw values.
+Tailwind classes go inline on the element, and shared classes such as `card`, `btn-primary` and `field` live in `src/styles/global.css`. Colours, spacing and radii are tokens, so take them from the theme and never write raw values. [Frontend code style and styling](./styling/) has every rule, with the reasons behind them.
 
 ### Themes
 
-A theme is a CSS file in `src/styles/themes/` that sets the same variables under `[data-theme="<id>"]`. `betauia.css` is the default and `openctf.css` is the second. `special.css` holds the colours that every theme shares, such as the points and flag feedback colours.
+A theme is a CSS file in `src/styles/themes/` that sets the same variables under `[data-theme="<id>"]`. `betauia.css` is the default and `openctf.css` is the second. `special.css` holds the colours every theme shares, such as the points and flag feedback colours.
 
-A theme sets three surfaces (`--background-color`, `--raised-color`, `--elevated-color`), the text colours, `--accent-color`, `--accent-dark` for the primary button and `--border-subtle`. Colours are written in OKLCH.
+A theme sets three surfaces (`--background-color`, `--raised-color`, `--elevated-color`), the text colours, `--accent-color`, `--accent-dark` for the primary button and `--border-subtle`. Colours are written in OKLCH, as in `oklch(0.66 0.19 285)`: lightness, then chroma (how vivid), then hue. Two colours with the same lightness look equally bright, which makes a palette easier to tune.
 
 An admin picks the theme for the whole site. To add one:
 
@@ -165,44 +153,6 @@ An admin picks the theme for the whole site. To add one:
 
 </Steps>
 
-## Check and format
+## Check and test
 
-Both commands run inside the frontend container, from the repository root.
-
-```sh
-docker compose exec frontend npx svelte-check --tsconfig ./tsconfig.json
-docker compose exec frontend npx prettier --write src
-```
-
-The first is the type check and the second formats the code.
-
-## Test it
-
-The browser tests are Playwright tests in `tests/`. They run in Playwright's official image, so no local browsers are needed. Run them from `frontend/`. The command passes `OCTF_USER` and `OCTF_PASS` through from your shell, so set them first with the values from `.env.dev`: `export OCTF_USER=player` and `export OCTF_PASS=...` in bash or zsh, or `set -x OCTF_USER player` and `set -x OCTF_PASS ...` in fish.
-
-```sh
-docker run --rm --network host -e OCTF_USER -e OCTF_PASS \
-  -v "$PWD":/app -w /app \
-  mcr.microsoft.com/playwright:v1.65.1-noble \
-  npx playwright test
-```
-
-Add a project filter or a name to run less. For example, end the command with `npx playwright test layout --project=chromium` for the layout tests only, or `npx playwright test flows public` for the click-through tests. The report of the last run is `frontend/playwright-report/index.html`, and a failed test keeps a screenshot and a trace in `test-results/`.
-
-| Spec              | What it covers                                                                   |
-| ----------------- | -------------------------------------------------------------------------------- |
-| `layout.spec.ts`  | Every page at many screen sizes, with no overflow and no page errors             |
-| `flows.spec.ts`   | The challenge popup, filters, Ctrl+K and the nav                                 |
-| `pages.spec.ts`   | The account form, team pages, scoreboard, the 404 page and the loading skeletons |
-| `forms.spec.ts`   | The register form and its limits                                                 |
-| `session.spec.ts` | Signing in, going back to the page you came from and logging out                 |
-| `public.spec.ts`  | What signed-out visitors see                                                     |
-| `palette.spec.ts` | The command palette                                                              |
-| `ui.spec.ts`      | The shared look, such as surfaces, scroll fade, buttons and empty states         |
-| `admin.spec.ts`   | The admin sections, when `OCTF_ADMIN_PASS` is set                                |
-| `visual.spec.ts`  | Pages compared with saved pictures                                               |
-
-<Aside>
-    The admin tests are skipped unless you set `OCTF_ADMIN_PASS`, and also
-    `OCTF_ADMIN_USER` if the admin's username is not `admin`.
-</Aside>
+Run the type check and the formatter inside the frontend container, and the browser tests in Playwright's image. The commands, what each spec covers and how to read a failure are on [Testing](./testing/).

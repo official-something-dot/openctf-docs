@@ -1,58 +1,57 @@
 ---
-import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
-import FilterBox from './sidebar/FilterBox.astro';
-import SidebarGroup from './sidebar/SidebarGroup.astro';
-import { transformWithOxc } from 'vite';
-import restoreSource from './sidebar/restore.ts?raw';
-
-const { code: restore } = await transformWithOxc(restoreSource, 'restore.ts', { lang: 'ts' });
+import MobileMenuFooter from "@astrojs/starlight/components/MobileMenuFooter.astro";
+import FilterBox from "./sidebar/FilterBox.astro";
+import SidebarGroup from "./sidebar/SidebarGroup.astro";
+import { restore } from "./sidebar/restore-script";
 
 const { sidebar } = Astro.locals.starlightRoute;
 
-type SidebarEntry = (typeof sidebar)[number];
-
-const linksOf = (entry: SidebarEntry): Extract<SidebarEntry, { type: 'link' }>[] =>
-	entry.type === 'link' ? [entry] : entry.entries.flatMap(linksOf);
-
-const groups = sidebar.map((entry) => ({
-	label: entry.type === 'group' ? entry.label : null,
-	links: linksOf(entry),
-}));
+const groups = sidebar.map((entry) =>
+    entry.type === "group"
+        ? { label: entry.label, entries: entry.entries }
+        : { label: null, entries: [entry] },
+);
 ---
 
 <sidebar-filter>
-	<FilterBox />
+    <FilterBox />
 
-	<div class="groups">
-		{groups.map(({ label, links }) => <SidebarGroup label={label} links={links} />)}
-	</div>
+    <div class="groups">
+        {groups.map(({ label, entries }) => (
+            <SidebarGroup label={label} entries={entries} />
+        ))}
+    </div>
 
-	<p class="empty" hidden>No matching pages</p>
+    <p class="empty" hidden>
+        No matching pages
+    </p>
 </sidebar-filter>
 <script is:inline set:html={restore}></script>
 
-<div class="md:sl-hidden"><MobileMenuFooter /></div>
+<div class="md:sl-hidden">
+    <MobileMenuFooter />
+</div>
 
 <script>
-	import './sidebar/filter';
+    import "./sidebar/filter";
 </script>
 
 <style>
-	sidebar-filter {
-		display: block;
-	}
+    sidebar-filter {
+        display: block;
+    }
 
-	.empty {
-		margin: 0;
-		padding: 0.5rem;
-		font-size: 0.8125rem;
-		color: var(--dim);
-	}
+    .empty {
+        margin: 0;
+        padding: 0.5rem;
+        font-size: 0.8125rem;
+        color: var(--dim);
+    }
 
-	.groups {
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		width: 100%;
-	}
+    .groups {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        width: 100%;
+    }
 </style>

@@ -1,0 +1,59 @@
+---
+title: Backend testing
+description: Run the Go tests, write new ones with the database helpers and measure coverage.
+sidebar:
+    order: 3
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+The backend tests check the API and the database. They need Go and Docker on your machine, because every package that touches the database starts its own PostgreSQL container. The browser tests for the interface are on [Frontend testing](../../frontend/testing/).
+
+## Run the tests
+
+The backend tests need Go and Docker on your machine. Every package that touches the database starts its own PostgreSQL container with testcontainers, so no database has to be running beforehand.
+
+```sh
+go test -p 4 ./...
+```
+
+Run it from `backend/`. The leading `./` matters: without it Go looks for the package in the standard library. `-p 4` runs four packages at a time, which stops a dozen containers from starting at once.
+
+Docker has to be reachable. If it is not, the run fails with `testcontainers cannot run`. The tests are never skipped, because a skipped test looks like a passing one.
+
+<Aside type="caution" title="Windows">
+    Docker Desktop can refuse some containers when many start together, and a
+    package then fails with `testcontainers cannot run: ... rootless Docker is
+    not supported on Windows` or a reaper error. Keep `-p 4`, or lower it. The
+    coverage tool already uses `-p 4`.
+</Aside>
+
+## Writing a backend test
+
+Two helper packages do the setup.
+
+| Package                     | What it gives you                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `internal/testutil/testdb`  | Starts the container with `testdb.Run(m)` and creates users, teams, challenges and settings changes                 |
+| `internal/testutil/testenv` | Builds the routes with the default policy, signs users in through `POST /api/auth/login` and sends requests as them |
+
+Each package gets its own container, and the tests inside it share one database. Give everything a unique name with `testdb.Unique()` so tests never collide, and clean up whatever changes global state, such as the event settings.
+
+Start the package's tests like this.
+
+```go
+func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
+```
+
+The permission rules have their own tests in `internal/policy/default_policy_test.go`. When you change `default.json`, add a case there. See the [policy reference](../policies/).
+
+## Coverage and vetting
+
+| Command                           | What it does                                                           |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| `go run ./tools/coverage`         | Runs every test and prints statement coverage per package and in total |
+| `go run ./tools/coverage -min 80` | Also exits with an error if the total is below 80 percent              |
+| `go run ./tools/coverage -html`   | Also writes `coverage.html`, so you can browse the uncovered lines     |
+| `go vet ./...`                    | Checks the code for common mistakes                                    |
+
+The coverage tool measures the hand-written code. It leaves out the generated code in `internal/database/dbgen`, `cmd/`, `tools/` and the test helpers. A test in one package counts towards the code it exercises in another. `coverage.out` and `coverage.html` are ignored by Git, and the tool stops without a report if any test fails.

@@ -8,24 +8,20 @@ sidebar:
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
 
-The command palette is a search box that opens over any page, and the fastest way around OpenCTF. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> (<kbd>⌘</kbd> + <kbd>K</kbd> on a Mac) to open it. It works while you are signed in.
+The command palette is a search box that opens over any page, and the fastest way around OpenCTF. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to open it, or <kbd>⌘</kbd> + <kbd>K</kbd> on a Mac. It works while you are signed in.
 
 <Shot
     name="command-palette/overview"
     alt="Command palette"
-    region={[339, 183, 874, 807]}
     caption="Pages first, then challenges"
+    bare
 />
 
 ## Search
 
-Type to filter the pages, challenges and teams. The search understands filters too: `unsolved crypto` offers to show the unsolved Crypto challenges, with how many match on the right.
+Type to filter the pages, challenges and teams. The search understands filters too: `unsolved crypto` offers to show the unsolved Crypto challenges, with how many match on the right. It reads the same phrases as the challenge search, such as `hard`, `by alice`, `under 200` or `has files`. They are listed under [Search](../../challenges/browse-and-filter/#search).
 
-<Shot
-    name="command-palette/in-action"
-    alt="Searching the palette"
-    region={[339, 183, 874, 271]}
-/>
+<Shot name="command-palette/in-action" alt="Searching the palette" bare />
 
 ## Keys
 
@@ -34,7 +30,7 @@ Type to filter the pages, challenges and teams. The search understands filters t
 | <kbd>↑</kbd> <kbd>↓</kbd>                              | Move through the results                            |
 | <kbd>Enter</kbd>                                       | Open the selected page, challenge or team           |
 | <kbd>Tab</kbd> or <kbd>→</kbd>                         | Open the actions for the selected challenge or team |
-| <kbd>Esc</kbd> or <kbd>Backspace</kbd> on an empty box | Go back one level, then close the palette           |
+| <kbd>Esc</kbd> or <kbd>Backspace</kbd> | Go back one level, then close the palette. <kbd>Backspace</kbd> only works when the search box is empty |
 
 Every shortcut, including the ones outside the palette, is on [Keyboard shortcuts](../keyboard-shortcuts/).
 
@@ -45,7 +41,7 @@ Press <kbd>Tab</kbd> on a challenge to open it, show who solved it, or list ever
 <Shot
     name="command-palette/challenge-actions"
     alt="Challenge actions in the palette"
-    region={[339, 183, 874, 426]}
+    bare
 />
 
 ## Actions on a team
@@ -61,14 +57,14 @@ the new name first, and deleting asks you to confirm.
         <Shot
             name="command-palette/team-actions"
             alt="Team actions in the palette"
-            region={[339, 183, 874, 491]}
+            bare
         />
     </TabItem>
     <TabItem label="Rename">
         <Shot
             name="command-palette/rename-team"
             alt="Renaming a team in the palette"
-            region={[339, 183, 874, 271]}
+            bare
         />
     </TabItem>
 </Tabs>

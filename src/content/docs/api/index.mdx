@@ -173,6 +173,84 @@ When the database cannot be reached it answers `503` with `{ "status": "unavaila
 
 </Steps>
 
+## All routes
+
+Every route the backend serves today, grouped the way the other pages are. The last column links to the full description. A route that needs more than a session names who may call it, and the [policy](../contributing/backend/policies/) has the last word.
+
+### Health
+
+| Method | Path                       | Who    | What it does              |
+| ------ | -------------------------- | ------ | ------------------------- |
+| `GET`  | [`/health`](#health-check) | Public | Is the database reachable |
+
+### Authentication
+
+| Method | Path                                                               | Who                                | What it does                                  |
+| ------ | ------------------------------------------------------------------ | ---------------------------------- | --------------------------------------------- |
+| `POST` | [`/api/auth/register`](./authentication/#register)                 | Public, while registration is open | Create an account and sign in                 |
+| `POST` | [`/api/auth/login`](./authentication/#sign-in)                     | Public                             | Sign in                                       |
+| `POST` | [`/api/auth/refresh`](./authentication/#refresh-the-session)       | Public, with a refresh cookie      | Get a new session                             |
+| `POST` | [`/api/auth/logout`](./authentication/#sign-out)                   | Public                             | Sign out                                      |
+| `GET`  | [`/api/auth/me`](./authentication/#who-am-i)                       | Signed in                          | Your account, score and rank                  |
+| `PUT`  | [`/api/auth/password`](./authentication/#change-your-password)     | Signed in                          | Change your password                          |
+| `GET`  | [`/api/auth/solves`](./authentication/#challenges-you-have-solved) | Public                             | Ids of the challenges you or your team solved |
+
+### Challenges
+
+| Method | Path                                                                       | Who                  | What it does                              |
+| ------ | -------------------------------------------------------------------------- | -------------------- | ----------------------------------------- |
+| `GET`  | [`/api/challenges`](./challenges/#list-challenges)                         | Signed in            | List, filter and sort challenges          |
+| `GET`  | [`/api/challenges/stats`](./challenges/#count-your-solved-challenges)      | Signed in            | How many you have solved, out of how many |
+| `GET`  | [`/api/challenges/recent-solves`](./challenges/#list-recent-solves)        | Signed in            | The latest solves                         |
+| `GET`  | [`/api/challenges/{id}`](./challenges/#get-a-challenge)                    | Signed in            | One challenge                             |
+| `GET`  | [`/api/challenges/{id}/solves`](./challenges/#list-who-solved-a-challenge) | Signed in            | Who solved it                             |
+| `GET`  | [`/api/challenges/{id}/files`](./challenges/#list-a-challenges-files)      | Signed in            | Its attachments                           |
+| `GET`  | [`/api/challenges/{id}/files/{fid}`](./challenges/#download-a-file)        | Signed in            | Download one attachment                   |
+| `POST` | [`/api/challenges/submit`](./challenges/#submit-a-flag)                    | Signed in, on a team | Submit a flag                             |
+| `GET`  | [`/api/admin/challenges`](./challenges/#admin-routes)                      | Admin                | Every challenge, hidden ones included     |
+| `GET`  | [`/api/admin/challenges/{id}`](./challenges/#admin-routes)                 | Admin                | One challenge, hidden or not              |
+| `GET`  | [`/api/admin/challenges/{id}/files`](./challenges/#admin-routes)           | Admin                | Its attachments                           |
+| `GET`  | [`/api/admin/challenges/{id}/files/{fid}`](./challenges/#admin-routes)     | Admin                | Download one attachment                   |
+
+### Teams and players
+
+| Method   | Path                                                                          | Who                       | What it does                               |
+| -------- | ----------------------------------------------------------------------------- | ------------------------- | ------------------------------------------ |
+| `GET`    | [`/api/teams`](./teams/#list-teams)                                           | Public                    | List visible teams                         |
+| `POST`   | [`/api/teams`](./teams/#create-a-team)                                        | Signed in, without a team | Create a team                              |
+| `GET`    | [`/api/teams/{id}`](./teams/#get-a-team)                                      | Public                    | One team                                   |
+| `GET`    | [`/api/teams/{id}/activity`](./teams/#get-a-teams-activity)                   | Public                    | Its solves                                 |
+| `GET`    | [`/api/teams/{id}/progress`](./teams/#get-a-teams-progress)                   | Public                    | Its progress per category                  |
+| `GET`    | [`/api/teams/{id}/compare`](./teams/#compare-a-team-with-yours)               | Signed in                 | Compare it with your team                  |
+| `GET`    | [`/api/users/{id}`](./teams/#get-a-player-profile)                            | Signed in                 | A player's profile                         |
+| `GET`    | [`/api/teams/mine`](./teams/#get-my-team)                                     | Signed in, on a team      | Your team, with invite code and members    |
+| `PATCH`  | [`/api/teams/mine`](./teams/#update-my-team)                                  | Captain                   | Rename the team or replace the invite code |
+| `POST`   | [`/api/teams/join`](./teams/#join-a-team)                                     | Signed in, without a team | Join with an invite code                   |
+| `POST`   | [`/api/teams/mine/leave`](./teams/#leave-my-team)                             | Signed in, on a team      | Leave your team                            |
+| `DELETE` | [`/api/teams/mine/members/{uid}`](./teams/#remove-a-member)                   | Captain                   | Remove a member                            |
+| `PUT`    | [`/api/teams/mine/captain`](./teams/#transfer-the-captaincy)                  | Captain                   | Hand over the captaincy                    |
+| `GET`    | [`/api/admin/teams`](./teams/#list-teams-as-an-admin)                         | Admin                     | List every team, with search and filters   |
+| `GET`    | [`/api/admin/teams/{id}`](./teams/#get-a-team-as-an-admin)                    | Admin                     | One team, hidden or not                    |
+| `PATCH`  | [`/api/admin/teams/{id}`](./teams/#update-a-team-as-an-admin)                 | Admin                     | Rename, ban, hide or change the captain    |
+| `DELETE` | [`/api/admin/teams/{id}`](./teams/#delete-a-team)                             | Admin                     | Delete a team                              |
+| `DELETE` | [`/api/admin/teams/{id}/members/{uid}`](./teams/#remove-a-member-as-an-admin) | Admin                     | Remove a player from any team              |
+
+### Scoreboard and live events
+
+| Method | Path                                                        | Who       | What it does                       |
+| ------ | ----------------------------------------------------------- | --------- | ---------------------------------- |
+| `GET`  | [`/api/scoreboard`](./scoreboard/#get-the-score-history)    | Signed in | Score history of the top ten teams |
+| `GET`  | [`/api/scoreboard/players`](./scoreboard/#rank-the-players) | Signed in | Player ranking                     |
+| `GET`  | [`/api/live`](./scoreboard/#stream-live-events)             | Signed in | Stream of new solves               |
+
+### Settings
+
+| Method | Path                                                               | Who    | What it does                        |
+| ------ | ------------------------------------------------------------------ | ------ | ----------------------------------- |
+| `GET`  | [`/api/settings`](./settings/#read-the-public-settings)            | Public | The event settings                  |
+| `GET`  | [`/api/admin/settings`](./settings/#read-the-settings-as-an-admin) | Admin  | The same, behind its own permission |
+| `PUT`  | [`/api/admin/settings`](./settings/#change-the-settings)           | Admin  | Change the settings                 |
+
 ## See also
 
 - [Authentication](./authentication/)

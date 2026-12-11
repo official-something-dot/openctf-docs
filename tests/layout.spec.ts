@@ -256,3 +256,28 @@ test("arrow keys move through the search results and back up", async ({
     await page.keyboard.press("ArrowUp");
     await expect(page.locator(".pagefind-ui__search-input")).toBeFocused();
 });
+
+test("the back to top button appears after scrolling, fills its ring and scrolls up", async ({
+    page,
+}) => {
+    await page.goto("api/teams/", { waitUntil: "networkidle" });
+    const button = page.getByRole("button", { name: "Back to top" });
+    const ring = () =>
+        button
+            .locator(".progress")
+            .evaluate((circle) =>
+                parseFloat(getComputedStyle(circle).strokeDashoffset),
+            );
+
+    await expect(button).not.toHaveAttribute("data-visible");
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    await expect(button).toHaveAttribute("data-visible", "");
+    const partway = await ring();
+    expect(partway).toBeGreaterThan(0);
+    expect(partway).toBeLessThan(1);
+
+    await button.click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(button).not.toHaveAttribute("data-visible");
+    expect(await ring()).toBe(1);
+});

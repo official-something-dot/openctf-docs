@@ -93,24 +93,17 @@ test("the sidebar keeps its scroll position when a page is opened, with no jump 
         requestAnimationFrame(tick);
     });
 
-    await page.goto("getting-started/", { waitUntil: "networkidle" });
-    await page
-        .locator(".groups details")
-        .evaluateAll((groups) =>
-            groups.forEach(
-                (group) => ((group as HTMLDetailsElement).open = true),
-            ),
-        );
-    await page
-        .locator(".sidebar-pane")
-        .evaluate((pane) => (pane.scrollTop = pane.scrollHeight));
-    const scrolled = await page
-        .locator(".sidebar-pane")
-        .evaluate((pane) => pane.scrollTop);
+    await page.setViewportSize({ width: 1440, height: 420 });
+    await page.goto("teams/captain/", { waitUntil: "networkidle" });
+    const link = page.locator('.groups a[href="/teams/scout/"]');
+    const scrolled = await page.locator(".sidebar-pane").evaluate((pane) => {
+        pane.scrollTop = 100;
+        return pane.scrollTop;
+    });
     expect(scrolled).toBeGreaterThan(0);
 
-    await page.locator('.groups a[href="/reference/roadmap/"]').click();
-    await page.waitForURL(/reference\/roadmap/);
+    await link.click();
+    await page.waitForURL(/teams\/scout/);
     await page.waitForTimeout(1100);
 
     const frames = await page.evaluate(
@@ -165,6 +158,30 @@ test.describe("collapsing", () => {
         await expect(group).toHaveAttribute("open", "");
     });
 
+    test("opened groups survive several pages and going back", async ({
+        page,
+    }) => {
+        await page.goto("teams/captain/", { waitUntil: "networkidle" });
+        const group = (name: string) =>
+            page.locator(".groups details", {
+                has: page.locator("> summary", { hasText: name }),
+            });
+        await group("Scoreboard").locator("> summary").click();
+        await group("Accounts").locator("> summary").click();
+        await page.locator('.groups a[href="/teams/scout/"]').click();
+        await page.waitForURL(/teams\/scout/);
+        await page.locator('.groups a[href="/teams/moderate/"]').click();
+        await page.waitForURL(/teams\/moderate/);
+        for (const name of ["Teams", "Scoreboard", "Accounts"]) {
+            await expect(group(name)).toHaveAttribute("open", "");
+        }
+        await page.goBack();
+        await page.waitForURL(/teams\/scout/);
+        for (const name of ["Teams", "Scoreboard", "Accounts"]) {
+            await expect(group(name)).toHaveAttribute("open", "");
+        }
+    });
+
     test("filtering opens a collapsed group and clearing closes it again", async ({
         page,
     }) => {
@@ -178,4 +195,32 @@ test.describe("collapsing", () => {
         await page.keyboard.press("Escape");
         await expect(group).not.toHaveAttribute("open", "");
     });
+});
+
+test("nested folders open down to the current page and keep their own caret", async ({
+    page,
+}, testInfo) => {
+    test.skip(
+        testInfo.project.name !== "wide",
+        "one size is enough for the structure",
+    );
+    await page.goto("contributing/backend/testing/", {
+        waitUntil: "networkidle",
+    });
+    const group = (name: string) =>
+        page.locator(".groups details.group").filter({
+            has: page.locator(`> summary .label`, { hasText: name }),
+        });
+
+    for (const name of ["Contributing", "Backend"]) {
+        await expect(group(name)).toHaveAttribute("open", "");
+    }
+    await expect(group("Frontend")).not.toHaveAttribute("open", "");
+
+    const turned = (name: string) =>
+        group(name)
+            .locator("> summary .caret")
+            .evaluate((caret) => getComputedStyle(caret).transform);
+    expect(await turned("Backend")).not.toBe("none");
+    expect(await turned("Frontend")).toBe("none");
 });

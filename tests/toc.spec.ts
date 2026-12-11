@@ -53,3 +53,30 @@ test("there is no large gap between the article and the previous and next links"
     });
     expect(gap).toBeLessThan(120);
 });
+
+test("a clicked heading stays current even when the page cannot scroll further", async ({
+    page,
+}, testInfo) => {
+    test.skip(testInfo.project.name !== "wide", "wide windows only");
+    await page.goto("api/teams/", { waitUntil: "networkidle" });
+    const links = page.locator("starlight-toc a");
+    const clicked = links.nth((await links.count()) - 2);
+    await clicked.click();
+    await page.waitForTimeout(1200);
+    await expect(clicked).toHaveAttribute("aria-current", "true");
+    await expect(links.last()).not.toHaveAttribute("aria-current", "true");
+});
+
+test("scrolling back up from the bottom picks an earlier heading", async ({
+    page,
+}, testInfo) => {
+    test.skip(testInfo.project.name !== "wide", "wide windows only");
+    await page.goto("api/teams/", { waitUntil: "networkidle" });
+    const links = page.locator("starlight-toc a");
+    await page.evaluate(() =>
+        scrollTo(0, document.documentElement.scrollHeight),
+    );
+    await expect(links.last()).toHaveAttribute("aria-current", "true");
+    await page.mouse.wheel(0, -2500);
+    await expect(links.last()).not.toHaveAttribute("aria-current", "true");
+});

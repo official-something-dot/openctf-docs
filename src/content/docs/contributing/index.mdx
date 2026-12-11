@@ -86,33 +86,61 @@ The backend creates the `admin` account on first start from `ADMIN_EMAIL` and `A
 
 ## Where to look
 
-| To change                        | Look in                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------- |
-| An API route                     | `backend/internal/<feature>/`, registered in `internal/httpserver/app.go` |
-| Who may do what                  | `backend/internal/policies/default.json`                                  |
-| The database schema or a query   | `backend/internal/database/migrations/` and `queries/`                    |
-| What each table holds            | [Database](./database/)                                                   |
-| A page                           | `frontend/src/routes/<page>/`                                             |
-| How the frontend calls the API   | `frontend/src/lib/api/api.ts`                                             |
-| Colours and shared styles        | `frontend/src/styles/`                                                    |
-| Environment variables            | [Configuration](../reference/configuration/)                              |
-| What a route accepts and returns | [API](../api/)                                                            |
-| What each role may do            | [Roles and permissions](../accounts/roles-and-permissions/)               |
+| To change                        | Look in                                                                                        |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| An API route                     | `backend/internal/<feature>/`, registered in `internal/httpserver/app.go`                      |
+| Who may do what                  | `backend/internal/policies/default.json`, explained in [Policy reference](./backend/policies/) |
+| The database schema or a query   | `backend/internal/database/migrations/` and `queries/`                                         |
+| What each table holds            | [Database](./backend/database/)                                                                |
+| A page                           | `frontend/src/routes/<page>/`                                                                  |
+| How the frontend calls the API   | `frontend/src/lib/api/api.ts`                                                                  |
+| Colours and shared styles        | `frontend/src/styles/`, with the rules in [Frontend styling](./frontend/styling/)              |
+| How to test a change             | [Frontend testing](./frontend/testing/) or [Backend testing](./backend/testing/)               |
+| Environment variables            | [Configuration](../reference/configuration/)                                                   |
+| What a route accepts and returns | [API](../api/)                                                                                 |
+| What each role may do            | [Roles and permissions](../accounts/roles-and-permissions/)                                    |
+
+## The frontend
 
 <CardGrid>
     <LinkCard
         title="Frontend"
-        description="Pages, API calls, styling and the browser tests."
+        description="Run the SvelteKit app, add pages and API calls and add a theme."
         href="./frontend/"
     />
     <LinkCard
+        title="Frontend styling"
+        description="The conventions for Svelte, Tailwind and the theme that the formatter cannot check."
+        href="./frontend/styling/"
+    />
+    <LinkCard
+        title="Frontend testing"
+        description="Run the browser tests, write new ones and regenerate the screenshots."
+        href="./frontend/testing/"
+    />
+</CardGrid>
+
+## The backend
+
+<CardGrid>
+    <LinkCard
         title="Backend"
-        description="Routes, the database, permissions and tests."
+        description="Run the Go API, add routes and change the database."
         href="./backend/"
     />
     <LinkCard
         title="Database"
         description="Every table, its columns and how they relate."
-        href="./database/"
+        href="./backend/database/"
+    />
+    <LinkCard
+        title="Policy reference"
+        description="How the permission rules are written and decided."
+        href="./backend/policies/"
+    />
+    <LinkCard
+        title="Backend testing"
+        description="Run the Go tests, write new ones and measure coverage."
+        href="./backend/testing/"
     />
 </CardGrid>

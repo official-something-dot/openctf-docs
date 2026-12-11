@@ -12,13 +12,12 @@ The home page and the rules page are the first two pages players see. Both are b
 
 <Tabs>
     <TabItem label="Home">
-        <Shot name="site/home" alt="Home page" region={[0, 70, 1552, 950]} />
+        <Shot name="site/home" alt="Home page" />
     </TabItem>
     <TabItem label="Rules">
         <Shot
             name="site/rules"
             alt="Rules page"
-            region={[236, 110, 1080, 560]}
             caption="The start of the rules page"
         />
     </TabItem>
@@ -30,11 +29,20 @@ The home page is built from the [event settings](../../administration/event-sett
 
 - The event name and logo.
 - A time card that counts down to the start, then to the end, and shows **Ended** afterwards.
-- **Go to challenges** and **Scoreboard** buttons, or a register and sign-in button if you are signed out.
-- The team size limit.
-- The top teams, and your team with its rank, points and progress.
-- A preview of the rules.
+- **Go to challenges** and **Scoreboard** buttons. Signed out, you get **Register** and **Sign in** instead. When registration is closed, only **Sign in** is left.
+- The team size limit, as **Teams of up to 5**.
+- **Top teams**, the five best visible teams with their score, and how many teams are registered.
+- **Your team**, once you are signed in: its name, rank, points and a progress bar of solved challenges. Without a team it tells you to join one to submit flags.
+- A preview of the rules, which is the first six lines with a **…** when there is more. **Read the rules** opens the full text. The card is left out when no rules are written.
+
+Admins also see small pencil buttons next to the name and the rules. They jump to the [Config tab](../../administration/event-settings/).
 
 ## Rules
 
-The rules page shows the text the admins wrote. Read it before you start solving. Each event writes its own rules, so what is on this page is what applies.
+The rules page shows the text the admins wrote, exactly as typed. Line breaks and indentation are kept, but there is no formatting, so no headings, bold or links. Until an admin writes something, the page says **No rules have been published yet.**
+
+Read it before you start solving. Each event writes its own rules, and what is on this page is what applies. Organisers should keep in mind that the text is held in memory and [is lost when the backend restarts](../../administration/event-settings/#appearance).
+
+## For developers
+
+Both pages read [`GET /api/settings`](../../api/settings/#read-the-public-settings), which needs no sign-in. The top teams come from [`GET /api/teams`](../../api/teams/#list-teams).

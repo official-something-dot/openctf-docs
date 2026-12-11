@@ -13,8 +13,23 @@ Use the projector view at an on-site event, on a projector or a TV, so everyone 
 
 It shows the team leaderboard with bars, the score chart, a podium for the top three players and the latest solves, together with the event name and the time left. Every widget says what it is waiting for when it has no data yet.
 
+## Customise the layout
+
+The four cards are the leaderboard, the score chart, the top players and the recent solves. You can arrange them any way you like. Click the layout icon in the top right, next to the time card, to start.
+
+- **Move** a card by dragging its name label.
+- **Resize** it from the corner handle. Each card has a minimum size, so it cannot shrink until it is unreadable.
+- **Remove** it with the **X**. Cards you removed come back as buttons in the toolbar, and a card that does not fit anywhere says so, so shrink or remove another one first.
+- **Reset** puts the original layout back, and **Done** or <kbd>Esc</kbd> leaves the mode. Cards snap to a 12 by 12 grid and never overlap.
+
+The layout is saved in the browser you used, not on the server. Set it up once on the machine that drives the screen and it stays after a reload. A different computer starts from the default.
+
 ## Top players and recent solves
 
 The **Top players** podium shows the three players with the most points. The leader stands in the middle, the second place on the left and the third on the right. Each name opens that player's [profile](../../teams/player-profiles/).
 
 **Recent solves** lists the latest solves, with the player, the category, the challenge, the player's team and the points. New solves slide in at the top as they happen. Before the first solve it says **Waiting for the first solve**.
+
+## For developers
+
+**Recent solves** is filled from [`GET /api/challenges/recent-solves`](../../api/challenges/#list-recent-solves) and then kept current by the [live stream](../../api/scoreboard/#stream-live-events).

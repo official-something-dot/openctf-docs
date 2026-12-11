@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: What OpenCTF is, what players and organisers get, and how to have an event running in minutes.
+description: Run OpenCTF on your own machine, sign in and see a working event in about ten minutes.
 sidebar:
     label: Overview
     order: 0
@@ -9,134 +9,115 @@ sidebar:
 import {
     Aside,
     CardGrid,
-    Card,
     LinkCard,
     Steps,
 } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
 
-OpenCTF is an open-source platform for running Capture the Flag (CTF) competitions. In a CTF, teams solve security puzzles called challenges. Each challenge hides a secret piece of text, the flag, and submitting it earns points. Teams climb a live scoreboard while organisers run the whole event from the same site, with no spreadsheets and no separate admin tool. [Concepts](./concepts/) explains the terms in one place.
+OpenCTF is an open-source platform for hosting Capture the Flag (CTF) competitions, built to be simple and versatile in every way.
+
+In a CTF, teams solve security puzzles called challenges. Each one hides a secret, the flag, and handing it in earns points. A live scoreboard shows who is ahead, and you run the whole event from the same site.
 
 <Shot
-    name="challenges/list"
-    full
+    name="challenges/overview"
     alt="Challenge list"
-    region={[0, 0, 1552, 760]}
-    caption="What players see: every challenge, their team's progress and live rankings"
+    caption="What players see: the challenges, their team's progress and the live rankings"
 />
 
-## What you get
+You can have a working event on your own machine in about ten minutes. All you need is Docker with Compose, and Git to download the code.
 
-<CardGrid>
-    <LinkCard
-        title="Challenges"
-        description="Browse by category, search, filter by difficulty and status, and submit flags from one list."
-        href="../challenges/"
-    />
-    <LinkCard
-        title="Teams"
-        description="Create a team or join one with an invite code, then scout your rivals team by team."
-        href="../teams/"
-    />
-    <LinkCard
-        title="Scoreboard"
-        description="A live score chart, team and player rankings, and a projector view for the big screen."
-        href="../scoreboard/"
-    />
-    <LinkCard
-        title="Command palette"
-        description="Press Ctrl+K to jump to any challenge, team or page without touching the mouse."
-        href="../interface/command-palette/"
-    />
-    <LinkCard
-        title="Administration"
-        description="Set the name, dates, team size, rules and theme, and moderate teams, with a live preview."
-        href="../administration/"
-    />
-    <LinkCard
-        title="HTTP API"
-        description="Everything the site does goes through a documented JSON API you can script."
-        href="../api/"
-    />
-</CardGrid>
+## Run it
 
-## Who it is for
+<Steps>
 
-<CardGrid>
-    <Card title="Players" icon="puzzle">
-        Register, join a team, solve challenges and watch the scoreboard. Start
-        with [Accounts](../accounts/) and [Challenges](../challenges/).
-    </Card>
-    <Card title="Organisers" icon="setting">
-        Run the event, set the rules, keep teams in line and put the scoreboard
-        on a screen. Start with [Run your first event](./first-event/).
-    </Card>
-    <Card title="Developers" icon="laptop">
-        Script the platform or build on it. Start with the [API
-        overview](../api/), the [configuration
-        reference](../reference/configuration/) and
-        [Contributing](../contributing/).
-    </Card>
-</CardGrid>
+1. Clone the repository and copy the settings template.
+
+    ```sh
+    git clone https://github.com/official-something-dot/openctf.git
+    cd openctf
+    cp .env.example .env.dev
+    ```
+
+2. Open `.env.dev` and fill in the five values: a database password (letters and digits only), the matching `DATABASE_URL`, a secret key, and an email and password for the admin account. `openssl rand -hex 32` makes a good secret key. [Installation](./installation/) explains each value.
+
+3. Start everything.
+
+    ```sh
+    docker compose up
+    ```
+
+    The first start builds the images, so it can take a few minutes. When http://localhost:4000 loads, you are up.
+
+4. Open http://localhost:4000 and sign in as `admin` with the password you chose.
+
+</Steps>
+
+If the page does not load, run `docker compose logs backend`. A missing value in `.env.dev` is the usual cause, and [Troubleshooting](../reference/troubleshooting/#when-the-backend-does-not-start) explains the messages you might see.
+
+## Try it out
+
+A new install is an empty event, with no challenges and no teams. The quickest way to see it working is to load some sample data and play a round yourself.
+
+<Steps>
+
+1. Load the sample data. Four SQL files add 20 challenges, a set of players and teams, and a few solves, so the scoreboard has something to show. [Add sample data](./installation/#add-sample-data) has the command. Every sample player shares the same published password, so only do this on your own machine.
+
+2. Open **Admin** in the navbar. The **Config** tab is where you set the event name, the start and end time, the team size and the rules. A new install starts right away and runs for seven days, so players can already play.
+
+3. Play a round as a player. The admin account has no team, and only players on a team can hand in flags, so sign out first. With the sample data loaded, sign in as `kate_ctf` with the password `dev-password-123` and join Beta Team using the invite code `dev-beta`. Without it, register a new account and create a team. Then open **Challenges** and try a flag.
+
+4. Put the scoreboard on a screen. Open **Scoreboard** and click the monitor icon, or go straight to `/scoreboard?tv`. This is the [projector view](../scoreboard/projector/) you would show to the room.
+
+</Steps>
 
 <Shot
     name="admin/config"
     alt="Admin settings page"
-    region={[24, 176, 1504, 730]}
-    caption="What organisers see: event settings with a live preview of what players will get"
+    caption="What organisers see: the event settings, with a preview of what players will get"
 />
 
-## How it fits together
+## What is running
 
-One `docker compose up` starts three containers:
+`docker compose up` starts three containers.
 
-| Container | What it is                                                         |
-| --------- | ------------------------------------------------------------------ |
-| Frontend  | The SvelteKit site players and admins use                          |
-| Backend   | The Go API that checks flags, ranks teams and enforces permissions |
-| Database  | PostgreSQL 17, where every event is stored                         |
+| Container | What it does                                                    | Where                 |
+| --------- | --------------------------------------------------------------- | --------------------- |
+| Frontend  | The site players and admins use                                 | http://localhost:4000 |
+| Backend   | The API that checks flags, ranks teams and enforces permissions | http://localhost:8000 |
+| Database  | PostgreSQL, where the event is stored                           | Internal only         |
 
-Every request is checked against a policy file, a list of rules that says what each of the three roles, `user`, `maintainer` and `admin`, may do. See [Roles and permissions](../accounts/roles-and-permissions/).
-
-## Up and running in five steps
-
-<Steps>
-
-1. **Install Docker.** Docker with Compose is the only requirement.
-
-2. **Clone the repository and create `.env.dev`** from the template, with a database password, a secret key and an admin password. [Installation](./installation/) lists the five values.
-
-3. **Start it.** In the repository folder, run `docker compose up`, then open the site in your browser.
-
-4. **Sign in as `admin`** and set the event name, dates, rules and theme. [Run your first event](./first-event/) walks through each setting.
-
-5. **Add sample data (optional).** Four SQL files in `backend/seed` load challenges, players, teams and solves, which is the quickest way to see a live-looking event.
-
-</Steps>
+The backend checks every request against a policy file that says what each role may do. There are three roles: `user`, `maintainer` and `admin`. [Roles and permissions](../accounts/roles-and-permissions/) has the details.
 
 <Aside type="caution" title="Still in development">
-    Compose runs the development builds of the frontend and backend, and some
-    pieces are not built yet: authoring challenges from the interface, container
-    instances and user administration among them. [Not built
-    yet](../reference/roadmap/) keeps the list.
+    Compose runs the development builds, and a few things are not built yet. You
+    cannot write challenges in the interface, run containers for them or manage
+    users from the admin pages, so challenges come from the database. [Not built
+    yet](../reference/roadmap/) keeps the full list.
 </Aside>
 
 ## Where to go next
 
+What you read next depends on what you are doing.
+
 <CardGrid>
     <LinkCard
-        title="Installation"
-        description="Run the platform locally and load sample data."
-        href="./installation/"
+        title="Running an event"
+        description="Set the name, dates and rules, check the challenges and open the doors."
+        href="../administration/run-an-event/"
     />
     <LinkCard
-        title="Run your first event"
-        description="Set the name, dates and rules, then let players in."
-        href="./first-event/"
+        title="Playing"
+        description="Register, join a team and submit your first flag."
+        href="../accounts/"
     />
     <LinkCard
-        title="Concepts"
-        description="Phases, teams, flags, scores and roles explained once."
+        title="The terms"
+        description="Phases, teams, flags, scores and roles, explained in one place."
         href="./concepts/"
+    />
+    <LinkCard
+        title="Scripting or contributing"
+        description="The HTTP API, the configuration reference and how to change the code."
+        href="../api/"
     />
 </CardGrid>

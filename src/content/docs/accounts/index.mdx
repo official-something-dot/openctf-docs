@@ -16,15 +16,10 @@ You need an account to see the challenges, join a team and submit flags. Players
     <Shot
         name="accounts/register"
         alt="Create account form"
-        region={[526, 330, 500, 640]}
         caption="Register"
+        bare
     />
-    <Shot
-        name="accounts/login"
-        alt="Sign-in page"
-        region={[526, 330, 500, 640]}
-        caption="Sign in"
-    />
+    <Shot name="accounts/login" alt="Sign-in page" caption="Sign in" bare />
 </ShotRow>
 
 ## Register
@@ -49,11 +44,7 @@ Your avatar and username sit in the navbar, and the button next to them logs you
 
 Click your name in the navbar to open **Account**. It shows your rank, your points and your role, and has the password form below.
 
-<Shot
-    name="accounts/account"
-    alt="Account page"
-    region={[30, 104, 1490, 510]}
-/>
+<Shot name="accounts/account" alt="Account page" />
 
 Enter the current password, then the new one twice. Changing it signs you out on every other device and keeps this one signed in.
 
@@ -63,3 +54,7 @@ Enter the current password, then the new one twice. Changing it signs you out on
 </Aside>
 
 How passwords and sign-ins are handled is explained in [Security and sessions](./security/).
+
+## For developers
+
+The forms call [register](../api/authentication/#register), [sign in](../api/authentication/#sign-in) and [change your password](../api/authentication/#change-your-password). The Account page reads [`GET /api/auth/me`](../api/authentication/#who-am-i).

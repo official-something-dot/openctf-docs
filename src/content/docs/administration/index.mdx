@@ -12,20 +12,19 @@ import Shot from "../../../components/Shot.astro";
 Admins, the organisers who run the event, use the **Admin** link in the navbar. Everyone else, maintainers included, gets a page not found error (404) on those pages.
 
 <Shot
-    name="admin/teams"
+    name="admin/overview"
     alt="Admin teams page"
-    region={[0, 0, 820, 150]}
     caption="The section tabs sit under the navbar on every admin page"
 />
 
 ## The sections
 
-| Tab                                 | Use it to                                                                                |
-| ----------------------------------- | ---------------------------------------------------------------------------------------- |
-| [Config](./event-settings/)         | Set the name, dates, team size, registration, rules and theme                            |
-| [Teams](../teams/moderate/)         | Rename, hide, ban or delete teams                                                        |
-| [Challenges](../challenges/manage/) | See every challenge, including hidden ones                                               |
-| Status                              | A placeholder for challenge containers, which are [not built yet](../reference/roadmap/) |
+| Tab                                 | Use it to                                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| [Config](./event-settings/)         | Set the name, dates, team size, registration, rules and theme                                                            |
+| [Teams](../teams/moderate/)         | Rename, hide, ban or delete teams                                                                                        |
+| [Challenges](../challenges/manage/) | See every challenge, including hidden ones                                                                               |
+| Status                              | A list of running challenge containers. It says they are unavailable until containers are [built](../reference/roadmap/) |
 
 ## Roles
 

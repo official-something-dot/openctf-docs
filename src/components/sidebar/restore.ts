@@ -1,39 +1,40 @@
-type SavedState = { open: boolean[]; scroll: number };
+type Saved = { open: boolean[]; scroll: number };
 
 (() => {
-    const script = document.currentScript as HTMLScriptElement;
-    const host = script.previousElementSibling as HTMLElement;
+    const host = document.currentScript?.previousElementSibling;
+    if (!(host instanceof HTMLElement)) return;
 
-    let found = host.parentElement;
-    while (found && !/auto|scroll/.test(getComputedStyle(found).overflowY)) {
-        found = found.parentElement;
+    let pane = host.parentElement;
+    while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) {
+        pane = pane.parentElement;
     }
-    if (!found) return;
-    const scroller = found;
+    if (!pane) return;
+    const scroller = pane;
 
     const groups = [
         ...host.querySelectorAll<HTMLDetailsElement>("details.group"),
     ];
     const input = host.querySelector("input");
+    const key = "openctf-sidebar";
 
-    const saved = ((): SavedState | null => {
-        try {
-            return JSON.parse(
-                sessionStorage.getItem("openctf-sidebar") || "null",
-            );
-        } catch {
-            return null;
-        }
-    })();
+    let saved: Saved | null = null;
+    try {
+        saved = JSON.parse(sessionStorage.getItem(key) || "null");
+    } catch {}
     if (saved?.open?.length === groups.length) {
         groups.forEach((group, index) => {
-            group.open = !!saved.open[index];
+            group.open = !!saved?.open[index];
         });
     }
 
-    const current = host.querySelector<HTMLElement>('a[aria-current="page"]');
-    const currentGroup = current?.closest("details");
-    if (currentGroup) currentGroup.open = true;
+    const current = host.querySelector("a[aria-current='page']");
+    for (
+        let group = current?.closest("details");
+        group;
+        group = group.parentElement?.closest("details")
+    ) {
+        group.open = true;
+    }
 
     if (saved) scroller.scrollTop = saved.scroll;
     if (current) {
@@ -49,7 +50,7 @@ type SavedState = { open: boolean[]; scroll: number };
         if (input?.value) return;
         try {
             sessionStorage.setItem(
-                "openctf-sidebar",
+                key,
                 JSON.stringify({
                     open: groups.map((group) => group.open),
                     scroll: scroller.scrollTop,

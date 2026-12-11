@@ -1,0 +1,308 @@
+---
+title: Frontend code style and styling
+description: The conventions for the SvelteKit frontend that the formatter cannot check, from Svelte components and Tailwind classes to colours, spacing and buttons.
+sidebar:
+    order: 1
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+These rules are for the frontend: the SvelteKit app in `frontend/`. The backend has no equivalent page, because Go's own formatter settles most of it. Prettier takes care of formatting on the frontend, and this page covers the rules it cannot check, and the reasons behind them, so the interface stays consistent as it grows. When you are unsure, find the nearest existing component and copy what it does.
+
+## Code
+
+**Write no code comments.** Names and structure should carry the meaning. If something needs explaining, rename it or split it until it does not.
+
+**Name things in full.** `challenge` and `team`, not `c` and `t`. A single letter is fine in a one-line callback.
+
+**Show errors with `errorMessage`** from `lib/utils.ts`. It takes the error and a fallback message.
+
+```ts
+try {
+    await api.login({ username: username.trim(), password });
+} catch (e) {
+    error = errorMessage(e, "Login failed");
+}
+```
+
+**Keep aggregation in the backend.** Load functions shape page data, but counting and ranking belong to the API.
+
+## Svelte components
+
+A script block runs in a fixed order: imports, props, constants in `UPPER_CASE`, `$state`, `$derived`, `$effect`, then functions.
+
+```svelte
+<script lang="ts">
+    import Avatar from "#components/ui/Avatar.svelte";
+    import type { Team } from "#library/types.js";
+
+    let { teams }: { teams: Team[] } = $props();
+
+    const LIMIT = 7;
+
+    let search = $state("");
+    let topTeams = $derived(teams.slice(0, LIMIT));
+
+    function clear() {
+        search = "";
+    }
+</script>
+```
+
+**Callback props start with `on`**, as in `onselect` and `onclose`. The parent passes a function and the child calls it.
+
+```svelte
+<MemberTable
+    members={team.members}
+    onselect={(member) => goto(`/teams?member=${member.id}`)}
+/>
+```
+
+With more than about six props, declare a `type Props`.
+
+**Keep logic out of the markup.** A handler with more than one statement becomes a named function.
+
+```svelte
+<button
+    onclick={() => {
+        error = "";
+        busy = true;
+        submit();
+    }}
+>
+```
+
+This becomes:
+
+```svelte
+<button onclick={start}>
+```
+
+**Repeat markup once.** Markup repeated inside one file becomes a `{#snippet}`. `NoTeam.svelte` draws the create and join cards from a single snippet.
+
+```svelte
+{#snippet formCard(title, description, Icon, form)}
+    <section class="card px-5 pt-4 pb-5">...</section>
+{/snippet}
+
+{@render formCard("Create a team", "Start a new team.", Plus, "create")}
+{@render formCard("Join a team", "Paste an invite code.", LogIn, "join")}
+```
+
+Markup repeated across files becomes a component. Consider splitting a component once it passes about 250 lines.
+
+**Icons come from `lucide-svelte`**, never from text characters or hand-drawn SVG.
+
+```svelte
+<script lang="ts">
+    import { Plus } from "lucide-svelte";
+</script>
+
+<Plus size="0.875rem" />
+```
+
+## Tailwind
+
+Classes go inline on the element. There are no `<style>` blocks, no new `@apply` and no class strings built in `<script>`.
+
+```svelte
+<section class="card p-6 flex flex-wrap items-center gap-6">...</section>
+```
+
+Long class lists wrap at the same indent as the other attributes.
+
+```svelte
+<button
+    class="group flex items-center justify-between rounded py-2 px-3
+        text-xs transition-colors hover:text-text"
+>
+```
+
+Conditional classes use the array form. Each entry adds its class when it is true.
+
+```svelte
+<div class={["base", active && "text-accent", { "opacity-50": solved }]}>
+```
+
+### Shared classes
+
+`src/styles/global.css` holds the classes every page reuses. Use them instead of rebuilding them.
+
+| Class                          | Use                                                               |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `card`                         | A surface: a filled rounded box with a soft shadow and no outline |
+| `card-header`, `card-title`    | The top row of a card, and its heading                            |
+| `list-row`                     | A row inside a list or table                                      |
+| `pill`                         | A small rounded label                                             |
+| `field`                        | A text input                                                      |
+| `btn-primary`, `btn-secondary` | Buttons. `btn-sm` and `btn-xs` make them smaller                  |
+| `icon-btn`                     | A button that holds only an icon                                  |
+| `page`                         | The width and padding of a content page                           |
+
+```svelte
+<div class="card p-6">
+    <div class="card-title">Change password</div>
+    <input class="field" />
+    <button class="btn-primary">Save</button>
+    <button class="btn-secondary">Cancel</button>
+</div>
+```
+
+Small status labels use the `Tag` component with a tone.
+
+```svelte
+<Tag label="banned" tone="wrong" />
+```
+
+## Borders
+
+Surfaces have no outline borders. A card is `bg-elevated` with a soft `shadow-sm shadow-black/15`, and the page behind it is a different colour. Inputs, pills, tags, popups and the navbar follow the same idea: a fill and no border.
+
+- **States use a ring.** Focus, open and error states show a 1px ring, `focus:ring-1 ring-accent/60`, or `ring-wrong/60` for an error. Without one, the state has nothing to show.
+- **Dividers stay.** Rows in a list or table use `border-t`, and headers use `border-b`.
+- **Dashed borders stay** on empty placeholders. They are the point of those.
+- **A card inside a card** has the same colour as its parent and disappears. Give it an inset fill instead, `rounded-md bg-background/70`. `TimeCard` has an `inset` prop for this.
+- **The navbar and the challenge sidebar** are both `bg-background`, so they read as one block. Do not put a shadow or a border between them.
+
+## Colours
+
+Take colours from theme tokens such as `text-soft` and `bg-accent`, never from raw values. `text-[#9aa0a6]` is wrong, and `text-soft` is right.
+
+Greys have four steps, from the faintest to the strongest: `text-faint`, `text-dim`, `text-soft` and `text-strong`.
+
+A wash of the accent colour has three strengths, and no others.
+
+| Class          | Use                                                            |
+| -------------- | -------------------------------------------------------------- |
+| `bg-accent/5`  | A row that is yours in a list                                  |
+| `bg-accent/10` | Chips, tags, avatars, and a selected row or card               |
+| `bg-accent/20` | The selected pill: active nav link, tab, option or palette row |
+
+Neutral washes, taken from the text colour, have four.
+
+| Class              | Use                                                      |
+| ------------------ | -------------------------------------------------------- |
+| `hover:bg-text/4`  | A list or table row on hover                             |
+| `bg-text/6`        | A resting fill: pill, tag, icon button, disabled control |
+| `hover:bg-text/10` | A control on hover. Also a secondary button at rest      |
+| `hover:bg-text/15` | A secondary button on hover. The switch when it is off   |
+
+`bg-text/40` is for bars that draw data, such as the "you" line on a chart.
+
+Borders and dividers have four.
+
+| Class                  | Use                                                           |
+| ---------------------- | ------------------------------------------------------------- |
+| `border-text/5`        | A divider between rows, and a light section divider           |
+| `border-text/10`       | A stronger divider, like a panel's footer, and small outlines |
+| `border-text/15`       | A dashed placeholder, and an unchecked checkbox               |
+| `hover:border-text/25` | A dashed placeholder on hover                                 |
+
+Do not invent in-between strengths such as `/3`, `/8` or `/12`. The fewer steps there are, the more the interface looks like one thing.
+
+Spaced capital letters use `tracking-caps`. Transitions default to 100ms.
+
+A class containing `cat-` or `diff-` turns an element into a category or difficulty badge. For any other use of those colours, set `style:color`.
+
+```svelte
+<span class="cat-{category}">Crypto</span>
+<span class="diff-{difficulty}">Easy</span>
+<div style:color={team.color}>{team.name}</div>
+```
+
+## Spacing
+
+Spacing sits on a 4px grid, so half steps such as `gap-1.5`, `py-2.5` and `px-3.5` are not used. Three named steps cover most layouts. They are set in the `@theme` block of `global.css` and are written in rem, so they grow with the interface scale.
+
+| Step      | Size | Use                        | Classes                     |
+| --------- | ---- | -------------------------- | --------------------------- |
+| `tight`   | 8px  | Items that belong together | `gap-tight`                 |
+| `base`    | 16px | The default gap            | `gap-base`, `p-base`        |
+| `section` | 32px | Between groups             | `gap-section`, `mt-section` |
+
+Related items sit close and groups sit apart. In this example a label sits 8px from its field and the two groups sit 32px apart.
+
+```svelte
+<section class="flex flex-col gap-section">
+    <div class="flex flex-col gap-tight">
+        <label for="check-in">Check in</label>
+        <input id="check-in" class="field" />
+    </div>
+    <div class="flex flex-col gap-tight">
+        <label for="check-out">Check out</label>
+        <input id="check-out" class="field" />
+    </div>
+</section>
+```
+
+Cards on a page sit 16px apart, which is `gap-4`. Avoid 12px (`p-3`, `gap-3`): it is off the scale, so choose 8 or 16. A screen uses about three values, and bigger type gets more space around it.
+
+Older screens use plain numbers for the same sizes: `gap-2` is tight, `gap-4` is base and `gap-8` is section. New code uses the named steps.
+
+## Page width
+
+A page keeps its width as you move between pages, as long as it follows one of three shapes.
+
+| Shape        | How                                                                                 | Pages                                              |
+| ------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Content page | The `page` class, which sets `w-full max-w-content mx-auto p-6 flex flex-col gap-4` | Home, teams, scoreboard, account, the no-team page |
+| Reading page | `w-full max-w-3xl mx-auto`                                                          | Rules                                              |
+| Full width   | No maximum, so it fills the screen                                                  | Challenges                                         |
+
+`max-w-content` is 75rem. The sign-in, register and error cards are centred on the screen and use `w-full max-w-xs`.
+
+Always write `w-full` next to `mx-auto`, as `page` does. In a flex parent, `mx-auto` on its own makes the box shrink to its content, and the width then follows whatever is inside.
+
+Scrollbars are hidden everywhere in `global.css`, so they never take space and the page never shifts sideways. A list that scrolls inside a card gets `scroll-fade` and `use:scrollFade`, which fades the edge that has more content, so the last row looks cut off and invites a scroll. Page-level scroll areas do not get it.
+
+```svelte
+<div use:scrollFade class="scroll-fade overflow-y-auto">...</div>
+```
+
+## Nested corners
+
+When one rounded box sits inside another, the inner radius is the outer radius minus the border minus the padding. A 12px card with a 1px border and 4px padding gives 12 - 1 - 4 = 7px.
+
+The subtraction stops once the gap passes half the outer radius, and the inner radius holds at half. At twice the outer radius it goes back to the inner element's own radius. For a 12px outer radius, with the gap being the border plus the padding:
+
+| Gap  | Inner radius | Why                                |
+| ---- | ------------ | ---------------------------------- |
+| 2px  | 10px         | 12 - 2                             |
+| 5px  | 7px          | 12 - 5                             |
+| 6px  | 6px          | 12 - 6, half the outer radius      |
+| 10px | 6px          | Holds at half the outer radius     |
+| 24px | 12px         | Twice the outer radius, so its own |
+
+A `rounded-md` box is 6px. With `p-1` and a border the gap is 5px, which is past half of 6, so the inner radius holds at 3px. That is `rounded-inset`.
+
+```svelte
+<div class="p-1 rounded-md border bg-background">
+    <button class="rounded-inset">Easy</button>
+</div>
+```
+
+## Buttons
+
+A button's side padding equals the visible gap above and below its text, measured from the height of a capital letter and not from the line box. A 36px button with 13px text has capitals about 9px tall, so the gap above and below is about 13px. That is why the side padding is 13px and not a round 16px.
+
+`btn-primary` and `btn-secondary` already do this. The height is a variable and the padding follows from it.
+
+```css
+--btn-height: 2.25rem;
+padding-inline: calc((var(--btn-height) - 1cap) / 2);
+```
+
+A new button therefore needs no padding or height of its own. For a smaller one add `btn-sm` (2rem) or `btn-xs` (1.5rem), which change the variable. Do not write `h-8 px-4` on a button, because that bypasses the calculation.
+
+```svelte
+<button class="btn-primary">Create</button>
+<button class="btn-secondary btn-sm">Reset</button>
+```
+
+Icons beside text use a rem size that matches it, such as `0.875rem`. The unit `1lh` also works, because it sizes the icon from the line height and keeps the gap right when the text scales.
+
+<Aside>
+    The browser tests check part of this: a plain button must be 2.25rem tall
+    and `btn-sm` 2rem, cards must have no outline border, and every page must
+    fit without sideways scrolling. See [Testing](../testing/).
+</Aside>
