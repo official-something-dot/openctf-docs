@@ -74,6 +74,7 @@ export default defineConfig({
                 TableOfContents: "./src/components/TableOfContents.astro",
             },
             expressiveCode,
+            markdown: { headingLinks: false },
             social: [
                 {
                     icon: "github",

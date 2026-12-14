@@ -111,8 +111,13 @@ mobile-starlight-toc .toggle {
 }
 
 @media (hover: none) {
+    .expressive-code .frame:not(.has-title) {
+        background: var(--background-color);
+        border-radius: 0.5rem;
+    }
+
     .expressive-code .frame:not(.has-title) pre {
-        padding-top: 2rem;
+        margin-inline-end: 2.75rem;
     }
 }
 

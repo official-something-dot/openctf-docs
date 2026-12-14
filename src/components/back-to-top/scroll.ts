@@ -25,4 +25,5 @@ if (button && progress) {
         }),
     );
     update();
+    requestAnimationFrame(() => button.setAttribute("data-ready", ""));
 }
