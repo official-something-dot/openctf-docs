@@ -19,3 +19,10 @@ kbd {
     font-size: 0.8125em;
     color: var(--strong);
 }
+
+.starlight-image-zoom-control {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--accent-color);
+}
