@@ -8,10 +8,10 @@ sidebar:
 import { Aside } from "@astrojs/starlight/components";
 import Shot from "../../../components/Shot.astro";
 
-The **Config** tab holds every setting for the event. The form is on the left, and a live preview of the home and rules pages sits next to it. Press **Save changes** to apply, or **Discard** to put back what was saved.
+The **Settings** tab holds every setting for the event. The form is on the left, and a live preview of the home and rules pages sits next to it. Press **Save changes** to apply, or **Discard** to put back what was saved.
 
 <Shot
-    name="admin/config-settings"
+    name="admin/settings-form"
     alt="Admin settings page"
     caption="General, Rules and Appearance"
     bare
@@ -38,15 +38,15 @@ The text shown on the Rules page and as a preview on the home page. It is plain 
 Pick a theme for the whole site.
 
 <Shot
-    name="admin/config-appearance"
+    name="admin/settings-appearance"
     alt="Appearance settings"
-    caption="The selected theme is outlined"
+    caption="The selected theme is tinted"
 />
 
 | Theme                | Look                     |
 | -------------------- | ------------------------ |
 | BETA UiA (`betauia`) | Blue accent. The default |
-| OpenCTF (`openctf`)  | Violet accent            |
+| OpenCTF (`openctf`)  | Blue accent, amber logo  |
 
 <Aside type="caution" title="Saved in memory">
     The rules and the theme are held in the backend's memory, so both reset when

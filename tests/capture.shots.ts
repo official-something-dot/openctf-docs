@@ -298,14 +298,14 @@ test("scoreboard", async () => {
 });
 
 test("admin", async () => {
-    await visit(admin, "/admin/config", async (page) => {
-        await area(page, "admin/config", [24, 176, 1504, 730]);
-        await element(page, "admin/config-settings", page.locator("form.card"));
+    await visit(admin, "/admin/settings", async (page) => {
+        await area(page, "admin/settings", [24, 176, 1504, 730]);
+        await element(page, "admin/settings-form", page.locator("form.card"));
     });
-    await visit(admin, "/admin/config", async (page) => {
+    await visit(admin, "/admin/settings", async (page) => {
         await page.getByText("Appearance", { exact: true }).click();
         await page.waitForTimeout(500);
-        await area(page, "admin/config-appearance", [30, 740, 610, 300]);
+        await area(page, "admin/settings-appearance", [30, 740, 610, 300]);
     });
     await visit(admin, "/admin/teams", async (page) => {
         await area(page, "admin/overview", [0, 0, 820, 150]);

@@ -158,25 +158,23 @@ Small status labels use the `Tag` component with a tone.
 
 Surfaces have no outline borders. A card is `bg-elevated` with a soft `shadow-sm shadow-black/15`, and the page behind it is a different colour. Inputs, pills, tags, popups and the navbar follow the same idea: a fill and no border.
 
-- **States use a ring.** Focus, open and error states show a 1px ring, `focus:ring-1 ring-accent/60`, or `ring-wrong/60` for an error. Without one, the state has nothing to show.
+- **Focus gets a ring.** A focused field has a 2px accent ring, `focus:ring-2 focus:ring-accent`. Everything else that can take focus gets a 2px accent outline from `global.css`. Errors use `ring-wrong/60`. An open control, like the filter button or a dropdown, gets a tint instead: `bg-accent/15` or `bg-text/10`.
 - **Dividers stay.** Rows in a list or table use `border-t`, and headers use `border-b`.
 - **Dashed borders stay** on empty placeholders. They are the point of those.
 - **A card inside a card** has the same colour as its parent and disappears. Give it an inset fill instead, `rounded-md bg-background/70`. `TimeCard` has an `inset` prop for this.
-- **The navbar and the challenge sidebar** are both `bg-background`, so they read as one block. Do not put a shadow or a border between them.
+- **The navbar and the challenge sidebar** share `bg-chrome`, a mix of the page and card colours, so they read as one block. Do not put a shadow or a border between them.
 
 ## Colours
 
 Take colours from theme tokens such as `text-soft` and `bg-accent`, never from raw values. `text-[#9aa0a6]` is wrong, and `text-soft` is right.
 
-Greys have four steps, from the faintest to the strongest: `text-faint`, `text-dim`, `text-soft` and `text-strong`.
+Greys have four steps, from the faintest to the strongest: `text-faint`, `text-dim`, `text-soft` and `text-strong`. Their strengths are set once in `special.css`.
 
-A wash of the accent colour has three strengths, and no others.
+Don't set small text in the accent colour. Use `text-strong`, and keep the accent for fills, icons and big bold text. Points are neutral too: `text-pts` is just the text colour, in `font-medium`.
 
-| Class          | Use                                                            |
-| -------------- | -------------------------------------------------------------- |
-| `bg-accent/5`  | A row that is yours in a list                                  |
-| `bg-accent/10` | Chips, tags, avatars, and a selected row or card               |
-| `bg-accent/20` | The selected pill: active nav link, tab, option or palette row |
+The active item is always `bg-accent/15 text-strong`: a faint accent tint with strong text. That covers the active nav link, admin tab, popup tab, segmented option, open filter button, selected scout team and selected theme. Never underline it, ring it or fill it solid. The primary button is the only solid accent fill.
+
+Your own row in a list is different: a neutral `bg-text/10` wash with a 2px accent bar on the left, `shadow-[inset_2px_0_0_var(--accent-color)]`.
 
 Neutral washes, taken from the text colour, have four.
 
@@ -202,7 +200,7 @@ Do not invent in-between strengths such as `/3`, `/8` or `/12`. The fewer steps 
 
 Spaced capital letters use `tracking-caps`. Transitions default to 100ms.
 
-A class containing `cat-` or `diff-` turns an element into a category or difficulty badge. For any other use of those colours, set `style:color`.
+A class containing `cat-` or `diff-` makes an element a category or difficulty badge, with its tint, corners and text colour included. For any other use of those colours, set `style:color`.
 
 ```svelte
 <span class="cat-{category}">Crypto</span>
@@ -273,11 +271,11 @@ The subtraction stops once the gap passes half the outer radius, and the inner r
 | 10px | 6px          | Holds at half the outer radius     |
 | 24px | 12px         | Twice the outer radius, so its own |
 
-A `rounded-md` box is 6px. With `p-1` and a border the gap is 5px, which is past half of 6, so the inner radius holds at 3px. That is `rounded-inset`.
+A `rounded-lg` box is 8px. With `p-1` the gap is 4px, half of 8, so the inner radius lands on 4px. The next size up that exists is `rounded-md` at 6px, so that's what the segmented control uses for its active option inside a `rounded-lg` track.
 
 ```svelte
-<div class="p-1 rounded-md border bg-background">
-    <button class="rounded-inset">Easy</button>
+<div class="p-1 rounded-lg bg-background">
+    <button class="rounded-md">Easy</button>
 </div>
 ```
 

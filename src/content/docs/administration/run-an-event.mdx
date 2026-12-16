@@ -16,7 +16,7 @@ A fresh install is already set up to run, which is worth knowing before you chan
 
 <Steps>
 
-1. **Start the platform and sign in as `admin`.** [Installation](../../getting-started/installation/) lists the five values `.env.dev` needs. Open **Admin** in the navbar and stay on the **Config** tab.
+1. **Start the platform and sign in as `admin`.** [Installation](../../getting-started/installation/) lists the five values `.env.dev` needs. Open **Admin** in the navbar and stay on the **Settings** tab.
 
 2. **Set the event.** Under **General**, set the name, the start and end time, the largest team and whether registration is open. The start must be before the end. [Event settings](../event-settings/) explains each field.
 
@@ -36,7 +36,7 @@ A fresh install is already set up to run, which is worth knowing before you chan
 
 <Aside type="caution" title="Saved in memory">
     The rules and the theme are held in the backend's memory, so both reset when
-    it restarts. Enter them again after a restart. Everything else on the Config
+    it restarts. Enter them again after a restart. Everything else on the Settings
     tab is stored in the database. Challenges come from the database too, and
     there is no challenge editor yet, see [Not built
     yet](../../reference/roadmap/).
@@ -92,4 +92,4 @@ For the keys that speed all of this up, see [Keyboard shortcuts](../../interface
 
 ## For developers
 
-Everything on the Config tab is [`PUT /api/admin/settings`](../../api/settings/#change-the-settings), and the Teams tab uses the [admin team routes](../../api/teams/#admin-routes), so an event can be set up and moderated from a script too.
+Everything on the Settings tab is [`PUT /api/admin/settings`](../../api/settings/#change-the-settings), and the Teams tab uses the [admin team routes](../../api/teams/#admin-routes), so an event can be set up and moderated from a script too.

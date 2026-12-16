@@ -135,9 +135,9 @@ Tailwind classes go inline on the element, and shared classes such as `card`, `b
 
 ### Themes
 
-A theme is a CSS file in `src/styles/themes/` that sets the same variables under `[data-theme="<id>"]`. `betauia.css` is the default and `openctf.css` is the second. `special.css` holds the colours every theme shares, such as the points and flag feedback colours.
+A theme is a CSS file in `src/styles/themes/` that sets the same variables under `[data-theme="<id>"]`. `betauia.css` is the default and `openctf.css` is the second. `special.css` holds what every theme shares: the status colours (correct, wrong, warning, upcoming), the points colour, the strength of each grey text step and the text colour on accent fills. Themes don't set these, so they can't override them.
 
-A theme sets three surfaces (`--background-color`, `--raised-color`, `--elevated-color`), the text colours, `--accent-color`, `--accent-dark` for the primary button and `--border-subtle`. Colours are written in OKLCH, as in `oklch(0.66 0.19 285)`: lightness, then chroma (how vivid), then hue. Two colours with the same lightness look equally bright, which makes a palette easier to tune.
+A theme sets three surfaces (`--background-color`, `--raised-color`, `--elevated-color`), the text colours, `--brand-color` for the logo, `--accent-color`, `--accent-dark` for the primary button and `--border-subtle`. It also sets a colour for every category (`--cat-<name>`) and difficulty (`--diff-<name>`). `global.css` has grey placeholders for those keys, because Tailwind needs a value to build the badge classes. If a theme skips one, that badge shows up flat grey. Colours are written in OKLCH, as in `oklch(0.66 0.19 285)`: lightness, then chroma (how vivid), then hue. Two colours with the same lightness look equally bright, which makes a palette easier to tune.
 
 An admin picks the theme for the whole site. To add one:
 
